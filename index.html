@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Control de Torneo de Pádel</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1F2937">
@@ -12,2150 +12,381 @@
 <meta name="apple-mobile-web-app-title" content="Torneo Pádel">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
-<style>
-  html,body{-webkit-tap-highlight-color:transparent;}
-  input,select,button{font-size:16px;}
-  body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);}
-  :root{
-    --navy:#1F2937;
-    --navy-2:#111827;
-    --gold:#F8CF18;
-    --gold-dark:#B8960B;
-    --bg:#F5F4EF;
-    --card:#FFFFFF;
-    --line:#E4E2D8;
-    --text:#20232A;
-    --muted:#6B7280;
-    --ok:#1D9E75;
-    --err:#D85A30;
-  }
-  *{box-sizing:border-box;}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;}
-  .app{max-width:480px;margin:0 auto;padding:14px 12px 60px;}
-  .topbar{background:var(--navy);color:#fff;border-radius:14px;padding:16px 16px 14px;margin-bottom:14px;}
-  .topbar h1{margin:0 0 2px;font-size:20.5px;font-weight:700;letter-spacing:.2px;}
-  .topbar .sub{font-size:14.5px;color:#C9CDD6;}
-  .stripe{height:4px;background:var(--gold);border-radius:2px;margin-top:10px;}
-
-  .tsel{margin-bottom:12px;}
-  .tsel select{width:100%;}
-
-  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
-  .tab{flex:1 1 30%;text-align:center;padding:9px 4px;border-radius:10px;font-size:15px;font-weight:600;background:#fff;border:1px solid var(--line);color:var(--muted);}
-  .tab.active{background:var(--navy);color:var(--gold);border-color:var(--navy);}
-
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;}
-  .card h2{font-size:17px;margin:0 0 10px;color:var(--navy);}
-  .row{display:flex;gap:8px;align-items:center;}
-  .row + .row{margin-top:8px;}
-
-  select, input[type=text], input[type=number], input[type=password]{
-    font-family:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 9px;font-size:17px;background:#fff;color:var(--text);
-  }
-  select{width:100%;}
-  input[type=text], input[type=password]{width:100%;}
-
-  .players-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  .players-grid .pn{font-size:13px;color:var(--muted);margin-bottom:2px;display:block;}
-
-  button{font-family:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--navy);background:var(--navy);color:#fff;padding:10px 12px;font-size:16px;font-weight:600;}
-  button.secondary{background:#fff;color:var(--navy);}
-  button.danger{background:#fff;color:var(--err);border-color:var(--err);}
-  button:disabled{opacity:.4;cursor:not-allowed;}
-  button:active{transform:scale(0.98);}
-  .actions{display:flex;gap:8px;margin-top:10px;}
-  .actions button{flex:1;}
-
-  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
-  .metric{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;}
-  .metric .lbl{font-size:13px;color:var(--muted);}
-  .metric .val{font-size:23px;font-weight:700;color:var(--navy);}
-
-  .round{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;}
-  .round-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
-  .round-head .rn{font-weight:700;font-size:15.5px;color:var(--navy);}
-  .round-head .rt{font-size:13px;color:var(--muted);}
-  .match{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px;}
-  .match:first-child{border-top:none;padding-top:0;margin-top:0;}
-  .match .court{display:inline-block;font-size:12px;font-weight:700;color:var(--gold-dark);background:#FFF8DA;border-radius:6px;padding:2px 7px;margin-bottom:5px;}
-  .match .filler{display:inline-block;font-size:12px;font-weight:700;color:var(--err);background:#FBE7E0;border-radius:6px;padding:2px 7px;margin-left:6px;}
-  .pair-line{display:flex;justify-content:space-between;align-items:center;font-size:15.5px;padding:3px 0;}
-  .pair-names{flex:1;}
-  .score-input{width:54px;height:38px;text-align:center;font-size:17px;}
-  .vs{font-size:13px;color:var(--muted);text-align:center;margin:1px 0;}
-  .status{font-size:12.5px;text-align:right;margin-top:4px;}
-  .status.ok{color:var(--ok);}
-  .status.err{color:var(--err);}
-  .status.pending{color:var(--muted);}
-
-  table.qt{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px;}
-  table.qt th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;padding:5px 4px;border-bottom:1px solid var(--line);}
-  table.qt td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top;}
-  .qsum{font-size:14.5px;color:var(--muted);margin:2px 0 4px;}
-  .qwin{color:var(--ok);font-weight:700;} .qlose{color:var(--err);font-weight:700;}
-  .set-row{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);margin:4px 0;}
-  .set-row span:first-child{width:92px;}
-  .set-row .score-input{width:48px;height:36px;}
-  .set-row.tb{color:var(--gold-dark);font-weight:600;}
-
-  table.rank{width:100%;border-collapse:collapse;font-size:15px;}
-  table.rank th{text-align:left;font-size:12.5px;color:var(--muted);font-weight:600;padding:5px 4px;border-bottom:1px solid var(--line);}
-  table.rank td{padding:6px 4px;border-bottom:1px solid var(--line);}
-  table.rank td.num{text-align:right;font-variant-numeric:tabular-nums;}
-  .pos{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#EEE;color:#555;}
-  .pos.p1{background:var(--gold);color:var(--navy-2);}
-  .pos.p2{background:#D9DCE3;color:var(--navy-2);}
-  .pos.p3{background:#E7C7A3;color:#5A3A17;}
-
-  .note{font-size:14px;color:var(--muted);line-height:1.5;margin-top:2px;}
-  .hidden{display:none;}
-  .banner{background:#FFF8DA;border:1px solid var(--gold-dark);border-radius:10px;padding:9px 11px;font-size:14px;color:#5A4A05;margin-bottom:12px;}
-  .sync-box{width:100%;min-height:90px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px;font-family:monospace;font-size:13px;color:var(--text);resize:vertical;word-break:break-all;}
-
-  .tlist-item{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;}
-  .tlist-item.active{border-color:var(--gold-dark);background:#FFFBEC;}
-  .tlist-item .tname{font-weight:700;font-size:16px;color:var(--navy);}
-  .tlist-item .tmeta{font-size:13px;color:var(--muted);margin:2px 0 8px;}
-  .tlist-item .tactions{display:flex;gap:6px;}
-  .tlist-item .tactions button{flex:1;padding:7px;font-size:14.5px;}
-  .badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:5px;padding:2px 6px;margin-left:6px;}
-  .badge.americano{background:#E4EEFB;color:#1F5FA8;}
-  .badge.regular{background:#EAF7EE;color:#1D8A4E;}
-  .badge.draw{background:#FBEFD9;color:#9A6A00;}
-  .draw-slot{grid-column:1 / -1;display:flex;gap:6px;align-items:center;font-size:14.5px;}
-  .draw-slot select{flex:1;min-width:0;}
-</style>
+<link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
 <div class="app" id="appRoot">
 
   <div class="topbar">
-    <h1>Control de torneo de pádel</h1>
-    <div class="sub">8-30 jugadores · 2-4 canchas · americano, regular o draw</div>
+    <div class="topbar-row">
+      <div>
+        <h1>Control de torneo de pádel</h1>
+        <div class="sub">Americano · Mexicano · Regular · Draw · 1-8 canchas</div>
+      </div>
+      <div class="topbar-tools">
+        <button type="button" class="icon-btn" id="btnTvMode" title="Modo TV / Pantalla en vivo">📺 TV</button>
+        <button type="button" class="icon-btn" id="btnThemeToggle" title="Cambiar tema claro/oscuro">🌙</button>
+      </div>
+    </div>
     <div class="stripe"></div>
   </div>
 
+  <div id="updateBanner" class="banner hidden" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <span>Hay una nueva versión disponible de la app.</span>
+    <button type="button" class="small accent" id="btnReloadApp">Actualizar</button>
+  </div>
+
   <div class="tsel">
-    <select id="tournamentSelector"></select>
-
+    <select id="tournamentSelector" aria-label="Torneo activo"></select>
   </div>
 
-  <div class="tabs" id="tabsBar">
-    <div class="tab active" data-tab="config">Torneos</div>
-    <div class="tab" data-tab="calendario">Calendario</div>
-    <div class="tab" data-tab="ranking">Ranking</div>
-    <div class="tab" data-tab="consultas">Consultas</div>
-    <div class="tab" data-tab="sync">Sincronizar</div>
+  <div class="tabs" id="tabsBar" role="tablist">
+    <div class="tab active" data-tab="config" role="tab">Torneos</div>
+    <div class="tab" data-tab="calendario" role="tab">Calendario</div>
+    <div class="tab" data-tab="ranking" role="tab">Ranking</div>
+    <div class="tab" data-tab="sync" role="tab">Sincronizar</div>
   </div>
 
+  <!-- TAB: CONFIGURACIÓN / TORNEOS -->
   <div id="tab-config">
-    <div class="card" id="tournamentListCard">
-      <h2>Mis torneos (máx. 4)</h2>
-      <div id="tournamentList"></div>
-    </div>
+    <div class="desktop-grid">
+      <div>
+        <div class="card" id="tournamentListCard">
+          <h2>
+            <span>Mis torneos <span id="tCountLabel" class="note"></span></span>
+            <label style="font-size:11px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer;">
+              <input type="checkbox" id="chkShowArchived" style="width:auto;"> Archivados
+            </label>
+          </h2>
+          <div id="tournamentList"></div>
+        </div>
 
-    <div class="card" id="createTournamentCard">
-      <h2>Crear nuevo torneo</h2>
-      <div class="note">Nombre del torneo</div>
-      <input type="text" id="newTournamentName" placeholder="Ej: Torneo Sábado">
-      <div class="note" style="margin-top:10px;">Modalidad</div>
-      <select id="newMode">
-        <option value="americano">Americano (games fijos por partido)</option>
-        <option value="regular">Regular (2 sets + super tiebreak a 10)</option>
-        <option value="draw">Draw con eliminación directa (desde octavos)</option>
-      </select>
-      <div class="note" id="drawFmtField" style="margin-top:10px;">Formato de los partidos (solo draw)</div>
-      <select id="newDrawFormat">
-        <option value="sets2" selected>2 sets + super tiebreak a 10 si hay 1-1</option>
-        <option value="one">1 set (si empatan 5-5 se juega hasta 7-5)</option>
-        <option value="short">1 short set (si empatan 3-3 se juega hasta 5-3)</option>
-      </select>
-      <div class="note" id="inscField" style="margin-top:10px;">Inscripción (solo regular)</div>
-      <select id="newInscription">
-        <option value="individual" selected>Individual (todos hacen pareja con todos)</option>
-        <option value="pairs">Por parejas fijas (pareja contra pareja)</option>
-      </select>
-      <div class="note" id="countLabel" style="margin-top:10px;">Número de inscritos</div>
-      <select id="newPlayerCount">
-        <option value="8">8 jugadores</option>
-        <option value="9">9 jugadores</option>
-        <option value="10">10 jugadores</option>
-        <option value="11">11 jugadores</option>
-        <option value="12">12 jugadores</option>
-        <option value="13">13 jugadores</option>
-        <option value="14">14 jugadores</option>
-        <option value="15">15 jugadores</option>
-        <option value="16" selected>16 jugadores</option>
-        <option value="17">17 jugadores</option>
-        <option value="18">18 jugadores</option>
-        <option value="19">19 jugadores</option>
-        <option value="20">20 jugadores</option>
-        <option value="21">21 jugadores</option>
-        <option value="22">22 jugadores</option>
-        <option value="23">23 jugadores</option>
-        <option value="24">24 jugadores</option>
-      </select>
-      <div class="note" style="margin-top:10px;">Número de canchas</div>
-      <select id="newCourtCount">
-        <option value="2" selected>2 canchas</option>
-        <option value="3">3 canchas</option>
-        <option value="4">4 canchas</option>
-      </select>
-      <div class="note" id="gamesField" style="margin-top:10px;">Games por partido (solo americano)</div>
-      <select id="newGames">
-        <option value="4" selected>4 games por partido</option>
-        <option value="6">6 games por partido</option>
-      </select>
-      <div class="note" id="setField" style="margin-top:10px;">Formato de set (solo regular)</div>
-      <select id="newSetFormat">
-        <option value="set" selected>Set a 6 games (tiebreak si empatan 6-6)</option>
-        <option value="short">Short set a 4 games (tiebreak si empatan 3-3)</option>
-      </select>
-      <div class="note" id="groupsField" style="margin-top:10px;">Grupos (americano o regular)</div>
-      <select id="newGroups">
-        <option value="1" selected>Sin grupos (todos contra todos)</option>
-        <option value="2">2 grupos</option>
-        <option value="3">3 grupos</option>
-        <option value="4">4 grupos</option>
-      </select>
-      <div class="note" id="newFormatSummary" style="margin-top:8px;"></div>
-      <div class="actions">
-        <button id="btnCreateTournament">Crear torneo</button>
+        <div class="card" id="createTournamentCard">
+          <h2>Crear nuevo torneo</h2>
+          <label class="field-lbl" for="newTournamentName">Nombre del torneo</label>
+          <input type="text" id="newTournamentName" placeholder="Ej: Torneo Sábado Mañana">
+
+          <div class="form-grid">
+            <div class="full">
+              <label class="field-lbl" for="newMode">Modalidad</label>
+              <select id="newMode">
+                <option value="americano">Americano (todos contra todos, games o puntos)</option>
+                <option value="mexicano">Mexicano (rondas dinámicas según ranking)</option>
+                <option value="regular">Regular (2 sets + super tiebreak a 10)</option>
+                <option value="draw">Draw (eliminación directa)</option>
+              </select>
+            </div>
+
+            <div class="full" id="inscWrap">
+              <label class="field-lbl" for="newInscription">Inscripción</label>
+              <select id="newInscription">
+                <option value="individual" selected>Individual (rotación de parejas)</option>
+                <option value="pairs">Por parejas fijas (pareja contra pareja)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="field-lbl" id="countLabel" for="newPlayerCount">Número de inscritos</label>
+              <select id="newPlayerCount"></select>
+            </div>
+
+            <div>
+              <label class="field-lbl" for="newCourtCount">Número de canchas</label>
+              <select id="newCourtCount">
+                <option value="1">1 cancha</option>
+                <option value="2" selected>2 canchas</option>
+                <option value="3">3 canchas</option>
+                <option value="4">4 canchas</option>
+                <option value="5">5 canchas</option>
+                <option value="6">6 canchas</option>
+                <option value="7">7 canchas</option>
+                <option value="8">8 canchas</option>
+              </select>
+            </div>
+
+            <div id="gamesWrap">
+              <label class="field-lbl" for="newGames">Objetivo por partido</label>
+              <select id="newGames">
+                <option value="4" selected>4 games</option>
+                <option value="6">6 games</option>
+                <option value="16">16 puntos</option>
+                <option value="21">21 puntos</option>
+                <option value="24">24 puntos</option>
+                <option value="32">32 puntos</option>
+              </select>
+            </div>
+
+            <div id="setWrap" class="hidden">
+              <label class="field-lbl" for="newSetFormat">Formato de set</label>
+              <select id="newSetFormat">
+                <option value="set" selected>Set a 6 games (TB 6-6)</option>
+                <option value="short">Short set a 4 games (TB 3-3)</option>
+              </select>
+            </div>
+
+            <div id="drawFormatWrap" class="hidden full">
+              <label class="field-lbl" for="newDrawFormat">Formato de marcador del Draw</label>
+              <select id="newDrawFormat">
+                <option value="simple" selected>Score simple (games o puntos)</option>
+                <option value="oneSet">1 Set a 6 games (TB 6-6)</option>
+                <option value="short">2 Short sets a 4 + Super TB a 10</option>
+                <option value="regular">2 Sets a 6 + Super TB a 10</option>
+              </select>
+              <label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;cursor:pointer;">
+                <input type="checkbox" id="newThirdPlace" style="width:auto;"> Incluir partido por el 3er puesto
+              </label>
+            </div>
+
+            <div id="groupsWrap">
+              <label class="field-lbl" for="newGroups">Grupos</label>
+              <select id="newGroups">
+                <option value="1" selected>Sin grupos (todos vs todos)</option>
+                <option value="2">2 grupos</option>
+                <option value="3">3 grupos</option>
+                <option value="4">4 grupos</option>
+              </select>
+            </div>
+
+            <div id="criteriaWrap">
+              <label class="field-lbl" for="newRankingCriteria">Orden de ranking</label>
+              <select id="newRankingCriteria">
+                <option value="gf">Total games/pts (GF)</option>
+                <option value="points">Puntos (3-1-0)</option>
+                <option value="points2">Puntos (2-1-0)</option>
+                <option value="avg">Promedio por partido (GF/PJ)</option>
+                <option value="ratio">Relación GF/GC</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="field-lbl" for="newStartTime">Hora de inicio (opc.)</label>
+              <input type="time" id="newStartTime" value="09:00">
+            </div>
+
+            <div>
+              <label class="field-lbl" for="newRoundMinutes">Minutos por ronda</label>
+              <input type="number" id="newRoundMinutes" min="5" max="180" value="20" style="width:100%;">
+            </div>
+          </div>
+
+          <div class="note" id="newFormatSummary" style="margin-top:10px;"></div>
+          <div class="actions">
+            <button id="btnCreateTournament" type="button">Crear torneo</button>
+          </div>
+          <div class="note" id="createStatus" style="color:var(--err);"></div>
+        </div>
       </div>
-      <div class="note" id="createStatus"></div>
-    </div>
 
-    <div class="card">
-      <h2>Jugadores del torneo activo</h2>
-      <div class="players-grid" id="playersGrid"></div>
-      <div class="actions">
-        <button class="danger" id="btnResetScores" type="button">Borrar resultados de este torneo</button>
+      <div>
+        <div class="card" id="activePlayersCard">
+          <h2>
+            <span>Jugadores del torneo activo</span>
+          </h2>
+          <div class="actions" style="margin-top:0;margin-bottom:10px;">
+            <button class="secondary small" id="btnPastePlayers" type="button">📋 Pegar lista</button>
+            <button class="secondary small" id="btnShufflePlayers" type="button">🔀 Mezclar</button>
+            <button class="secondary small" id="btnEditScheduleMeta" type="button">🏟️ Canchas / Hora</button>
+          </div>
+          <div class="players-grid" id="playersGrid"></div>
+          <div id="subsLogBox" class="note hidden" style="margin-top:10px;"></div>
+          <div class="actions">
+            <button class="danger" id="btnResetScores" type="button">Borrar resultados de este torneo</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
+  <!-- TAB: CALENDARIO -->
   <div id="tab-calendario" class="hidden">
-    <div class="metrics" id="metricsBox"></div>
-    <div id="fillerBanner" class="banner hidden"></div>
-    <div class="actions" style="margin-bottom:10px;">
-      <button class="secondary" id="btnPdfSchedule" type="button">Descargar PDF de horarios</button>
+    <div id="calEmptyState" class="card empty-state hidden">
+      <div class="es-icon">🎾</div>
+      <div class="es-title">No hay ningún torneo activo</div>
+      <div class="note">Crea un torneo nuevo en la pestaña Torneos o importa uno desde Sincronizar.</div>
+      <div class="actions" style="justify-content:center;margin-top:12px;">
+        <button type="button" id="btnGoCreateFromCal" style="flex:0;">Ir a crear torneo</button>
+      </div>
     </div>
-    <div id="roundsList"></div>
+
+    <div id="calContent">
+      <div class="metrics" id="metricsBox"></div>
+
+      <div class="progress-wrap" id="progressBox">
+        <div class="progress-top">
+          <span id="progressLabel">Avance del torneo</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+
+      <!-- Temporizador de ronda -->
+      <div class="toolbar-card">
+        <div class="timer-row">
+          <div>
+            <div class="note" style="margin:0;">Temporizador de ronda</div>
+            <div class="timer-display" id="timerDisplay">20:00</div>
+          </div>
+          <div class="timer-controls">
+            <button type="button" class="small secondary" id="btnTimerMinus">-1m</button>
+            <button type="button" class="small secondary" id="btnTimerPlus">+1m</button>
+            <button type="button" class="small accent" id="btnTimerToggle">▶ Iniciar</button>
+            <button type="button" class="small secondary" id="btnTimerReset">↺</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="fillerBanner" class="banner hidden"></div>
+
+      <!-- Barra de filtros / vista Draw / botón Mexicano -->
+      <div class="toolbar-card" id="calFiltersCard">
+        <div id="roundFiltersWrap">
+          <div class="filter-pills" id="roundFilterPills">
+            <button type="button" class="pill active" data-filter="all">Todas</button>
+            <button type="button" class="pill" data-filter="current">Ronda actual</button>
+            <button type="button" class="pill" data-filter="pending">Pendientes</button>
+            <button type="button" class="pill" data-filter="done">Completados</button>
+          </div>
+          <div class="row">
+            <select id="playerFilterSelect" aria-label="Filtrar por jugador">
+              <option value="">Todos los jugadores</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="drawViewBar" class="hidden">
+          <div class="filter-pills" style="margin-bottom:0;">
+            <button type="button" class="pill active" data-dview="bracket">🌳 Vista Árbol (Bracket)</button>
+            <button type="button" class="pill" data-dview="list">📋 Vista Lista / Marcadores</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mexicanoActionBox" class="card hidden" style="text-align:center;">
+        <div class="note" id="mexicanoHint" style="margin-bottom:8px;">Cuando terminen los partidos de la ronda actual, genera la siguiente ronda emparejada por ranking.</div>
+        <button type="button" class="accent" id="btnNextMexicanoRound" style="width:100%;">＋ Generar siguiente ronda Mexicano</button>
+      </div>
+
+      <div class="actions" style="margin-top:0;margin-bottom:10px;">
+        <button class="secondary" id="btnPdfSchedule" type="button">🖨️ PDF Horarios</button>
+        <button class="secondary" id="btnShareSchedule" type="button">📤 Compartir WhatsApp</button>
+      </div>
+
+      <div id="roundsList"></div>
+    </div>
   </div>
 
+  <!-- TAB: RANKING -->
   <div id="tab-ranking" class="hidden">
-    <div id="rankingContainer"></div>
-    <div class="card">
-      <div class="actions">
-        <button class="secondary" id="btnPdfRanking" type="button">Descargar PDF de ranking</button>
+    <div id="rankEmptyState" class="card empty-state hidden">
+      <div class="es-icon">🏆</div>
+      <div class="es-title">Sin ranking todavía</div>
+      <div class="note">Crea o selecciona un torneo para ver la clasificación en vivo.</div>
+    </div>
+
+    <div id="rankContent">
+      <div class="card" id="rankControlsCard">
+        <div class="form-grid">
+          <div>
+            <label class="field-lbl" for="liveCriteriaSelect" style="margin-top:0;">Criterio de clasificación</label>
+            <select id="liveCriteriaSelect">
+              <option value="gf">Total games/pts (GF)</option>
+              <option value="points">Puntos (PG/PE)</option>
+              <option value="avg">Promedio por partido (GF/PJ)</option>
+              <option value="ratio">Relación GF/GC</option>
+            </select>
+          </div>
+          <div id="fillerCountOptWrap" class="hidden" style="display:flex;align-items:flex-end;">
+            <label style="font-size:11.5px;display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:6px;">
+              <input type="checkbox" id="chkFillerCounts" style="width:auto;"> Contar relleno a pareja repetida
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="rankingContainer"></div>
+
+      <div class="card" id="playoffCard">
+        <h2>Fase Final (Playoffs / Draw)</h2>
+        <div class="note">Genera automáticamente un cuadro eliminatorio (Oro y/o Plata) con los mejores de la tabla actual o de cada grupo.</div>
+        <div class="actions">
+          <button type="button" class="accent" id="btnOpenPlayoffModal">🏆 Generar Cuadro Final (Draw)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="actions" style="margin-top:0;">
+          <button class="secondary" id="btnPdfRanking" type="button">🖨️ PDF Ranking</button>
+          <button class="secondary" id="btnPngRanking" type="button">🖼️ Imagen PNG</button>
+          <button class="secondary" id="btnShareRanking" type="button">📤 WhatsApp</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <div id="tab-consultas" class="hidden">
-    <div class="card">
-      <h2>Consultas</h2>
-      <div class="note">Tipo de consulta</div>
-      <select id="qType">
-        <option value="pend-jug">Partidos pendientes por jugador</option>
-        <option value="pend-par">Partidos pendientes por pareja</option>
-        <option value="res-jug">Resultados por jugador</option>
-        <option value="res-par">Resultados por pareja</option>
-      </select>
-      <div class="note" id="qEntLabel" style="margin-top:10px;">Jugador</div>
-      <select id="qEntity"></select>
-      <div class="actions">
-        <button class="secondary" id="btnPdfQuery" type="button">Descargar PDF de esta consulta</button>
-      </div>
-    </div>
-    <div id="queryResult"></div>
-  </div>
-
+  <!-- TAB: SINCRONIZAR Y RESPALDO -->
   <div id="tab-sync" class="hidden">
     <div class="card">
-      <h2>Enviar el torneo activo a otro celular</h2>
-      <div class="note">Genera un código con el torneo activo (jugadores, calendario y resultados) y envíalo por WhatsApp, Bluetooth o el medio que prefieras. No necesita internet, solo compartir el texto.</div>
+      <h2>Enviar torneo activo a otro celular</h2>
+      <div class="note">Genera un código comprimido (gzip) con jugadores, calendario y resultados para enviarlo por WhatsApp o Bluetooth, o descárgalo como archivo <code>.json</code>.</div>
       <div class="actions">
-        <button id="btnExport" type="button">Generar código para compartir</button>
+        <button id="btnExport" type="button">Generar código comprimido</button>
+        <button class="secondary" id="btnExportJsonFile" type="button">Descargar .JSON</button>
       </div>
       <textarea id="exportBox" class="sync-box hidden" readonly></textarea>
       <div class="actions hidden" id="exportActions">
-        <button class="secondary" id="btnCopyExport" type="button">Copiar al portapapeles</button>
+        <button class="secondary" id="btnCopyExport" type="button">Copiar código</button>
+        <button class="secondary" id="btnShareCode" type="button">Compartir</button>
       </div>
       <div class="note" id="exportStatus"></div>
     </div>
 
     <div class="card">
-      <h2>Recibir un torneo de otro celular</h2>
-      <div class="note">Pega aquí el código que te compartieron. Se agrega como un torneo nuevo en tu lista (o reemplaza uno con el mismo nombre). Si ya tienes 4 torneos, deberás borrar uno primero.</div>
-      <textarea id="importBox" class="sync-box" placeholder="Pega aquí el código recibido..."></textarea>
+      <h2>Recibir un torneo</h2>
+      <div class="note">Pega el código recibido (compatible con versiones anteriores y comprimidas) o carga un archivo <code>.json</code>.</div>
+      <textarea id="importBox" class="sync-box" placeholder="Pega aquí el código recibido o contenido JSON..."></textarea>
       <div class="actions">
-        <button id="btnImport" type="button">Importar este torneo</button>
+        <button id="btnImport" type="button">Importar código</button>
+        <button class="secondary" id="btnImportJsonFile" type="button">Cargar archivo .JSON</button>
       </div>
+      <input type="file" id="fileImportInput" accept=".json,application/json,text/plain" class="hidden">
       <div class="note" id="importStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>Respaldo completo (todos mis torneos)</h2>
+      <div class="note">Guarda o restaura una copia de seguridad con todos tus torneos y resultados en un solo archivo.</div>
+      <div class="actions">
+        <button class="secondary" id="btnBackupAll" type="button">Descargar respaldo completo</button>
+        <button class="secondary" id="btnRestoreAll" type="button">Restaurar respaldo</button>
+      </div>
+      <input type="file" id="fileRestoreAllInput" accept=".json,application/json" class="hidden">
     </div>
   </div>
 
 </div>
 
-<script>
-/* ============ Algoritmo de round-robin de parejas (sin cambios) ============ */
-function circleFactorization(N){
-  const others = [];
-  for(let i=1;i<N;i++) others.push(i);
-  const rounds = [];
-  const m = N-1;
-  for(let k=0;k<m;k++){
-    const round = [[N, others[k % m]]];
-    for(let j=1;j<=(N/2-1);j++){
-      const a = others[(k+j)%m];
-      const b = others[((k-j)%m+m*10)%m];
-      round.push([a,b]);
-    }
-    rounds.push(round);
-  }
-  return rounds;
-}
-
-function buildMatches(queue, dropFiller){
-  const matches = [];
-  const leftover = [];
-  let fillerCount = 0;
-  while(queue.length>0){
-    const p1 = queue.shift();
-    let idx = -1;
-    for(let i=0;i<queue.length;i++){
-      const p2 = queue[i];
-      if(p2[0]!==p1[0] && p2[0]!==p1[1] && p2[1]!==p1[0] && p2[1]!==p1[1]){ idx=i; break; }
-    }
-    if(idx===-1){
-      if(dropFiller){ leftover.push(p1); continue; }
-      let fillerPartner = null;
-      outer:
-      for(const m of matches){
-        for(const p of [m.a, m.b]){
-          if(p[0]!==p1[0] && p[0]!==p1[1] && p[1]!==p1[0] && p[1]!==p1[1]){ fillerPartner = p; break outer; }
-        }
-      }
-      matches.push({a:p1, b:fillerPartner || p1, filler:true});
-      fillerCount++;
-    } else {
-      const p2 = queue.splice(idx,1)[0];
-      matches.push({a:p1, b:p2, filler:false});
-    }
-  }
-  return {matches, fillerCount, leftover};
-}
-
-function assignRounds(matches, courts){
-  const rounds = [];
-  const remaining = matches.slice();
-  while(remaining.length>0){
-    const roundMatches = [];
-    const used = new Set();
-    for(let i=0;i<remaining.length && roundMatches.length<courts;i++){
-      const m = remaining[i];
-      const ps = [...m.a, ...m.b];
-      if(ps.every(p=>!used.has(p))){
-        roundMatches.push(m);
-        ps.forEach(p=>used.add(p));
-        remaining.splice(i,1);
-        i--;
-      }
-    }
-    rounds.push(roundMatches);
-  }
-  return rounds;
-}
-
-function buildSchedule(realN, courts, ensureOpponents, numGroups, pairMode){
-  const groups = numGroups && numGroups>1 ? numGroups : 1;
-  const sizes = splitIntoGroups(realN, groups);   // en jugadores, o en parejas si pairMode
-  const unit = pairMode ? 2 : 1;                  // jugadores por unidad
-  const builder = (size, drop)=> pairMode ? buildPairGroupMatches(size) : buildGroupMatches(size, ensureOpponents, drop);
-
-  let results = sizes.map(size=>builder(size, false));
-  // Grupos con una pareja sobrante: se cruzan de dos en dos (partido entre grupos) en vez de repetir una pareja
-  let crossPairs = [];
-  if(!pairMode && groups>1){
-    const withFiller = [];
-    results.forEach((r,i)=>{ if(r.fillerCount===1) withFiller.push(i); });
-    for(let k=0;k+1<withFiller.length;k+=2){
-      const x = withFiller[k], y = withFiller[k+1];
-      const rx = builder(sizes[x], true), ry = builder(sizes[y], true);
-      if(rx.leftover.length===1 && ry.leftover.length===1){
-        results[x] = rx; results[y] = ry;
-        crossPairs.push({x, y, px: rx.leftover[0], py: ry.leftover[0]});
-      }
-    }
-  }
-
-  const offsets = []; { let o=0; sizes.forEach(sz=>{ offsets.push(o); o+=sz; }); }
-  const mapPlayer = (gi, p)=> pairMode ? null : p + offsets[gi];
-  const mapUnit = (gi, p)=>{
-    if(!pairMode) return [p + offsets[gi]];
-    const k = p + offsets[gi];            // número de pareja global
-    return [2*k-1, 2*k];
-  };
-  const queues = [];
-  let fillerCount = 0, extraOpponentCount = 0;
-  sizes.forEach((size, gi)=>{
-    const r = results[gi];
-    queues.push(r.matches.map(m=>({
-      a: pairMode ? mapUnit(gi, m.a[0]) : m.a.map(p=>p+offsets[gi]),
-      b: pairMode ? mapUnit(gi, m.b[0]) : m.b.map(p=>p+offsets[gi]),
-      filler: m.filler,
-      extraOpponent: !!m.extraOpponent,
-      group: gi
-    })));
-    fillerCount += r.fillerCount;
-    extraOpponentCount += r.extraOpponentCount;
-  });
-  crossPairs.forEach(c=>{
-    queues[c.x].push({
-      a: c.px.map(p=>p+offsets[c.x]),
-      b: c.py.map(p=>p+offsets[c.y]),
-      filler:false, extraOpponent:false, group:c.x, cross:c.y
-    });
-  });
-
-  // Para cada ronda y cancha, el grupo "de turno" rota con (ronda+cancha) % grupos,
-  // así cada cancha va alternando entre los grupos ronda tras ronda.
-  const physRounds = [];
-  let round = 0;
-  while(queues.some(q=>q.length>0)){
-    const roundMatches = new Array(courts).fill(null);
-    const usedPlayers = new Set();
-    let anyFound = false;
-    for(let ci=0; ci<courts; ci++){
-      const gi = (round+ci) % groups;
-      const q = queues[gi];
-      let foundIdx = -1;
-      for(let k=0; k<q.length; k++){
-        const ps = [...q[k].a, ...q[k].b];
-        if(ps.every(p=>!usedPlayers.has(p))){ foundIdx = k; break; }
-      }
-      if(foundIdx!==-1){
-        const m = q.splice(foundIdx,1)[0];
-        roundMatches[ci] = m;
-        [...m.a,...m.b].forEach(p=>usedPlayers.add(p));
-        anyFound = true;
-      }
-    }
-    if(anyFound) physRounds.push(roundMatches);
-    round++;
-    if(round>10000) break; // salvaguarda ante datos inesperados
-  }
-  const totalMatches = physRounds.reduce((s,r)=>s+r.filter(Boolean).length,0);
-  return {physRounds, totalMatches, fillerCount, extraOpponentCount, crossCount: crossPairs.length,
-          groupSizes: sizes.map(x=>x*unit)};
-}
-
-// Reparte N jugadores en `numGroups` grupos lo más parejos posible (diferencia máx. de 1 entre grupos)
-function splitIntoGroups(N, numGroups){
-  const base = Math.floor(N/numGroups);
-  const remainder = N % numGroups;
-  const sizes = Array(numGroups).fill(base);
-  for(let i=0;i<remainder;i++) sizes[i]++;
-  return sizes;
-}
-
-// Un grupo necesita al menos 4 jugadores para poder formar un partido de dobles
-function groupsFeasible(N, numGroups, pairMode){
-  if(numGroups<=1) return true;
-  const sizes = splitIntoGroups(N, numGroups);
-  return Math.min(...sizes) >= (pairMode ? 3 : 4);
-}
-function groupsError(N, groups, pairMode){
-  const sizes = splitIntoGroups(N, groups);
-  return pairMode
-    ? 'Con ' + N + ' parejas en ' + groups + ' grupos, un grupo quedaría con solo ' + Math.min(...sizes) + ' (mínimo 3 parejas por grupo). Elige más parejas o menos grupos.'
-    : 'Con ' + N + ' jugadores en ' + groups + ' grupos, un grupo quedaría con solo ' + Math.min(...sizes) + ' (mínimo 4 por grupo). Elige más jugadores o menos grupos.';
-}
-
-// Arma el calendario (parejas, y rivalidades si aplica) de un solo grupo, en numeración local 1..size
-function seededRng(seed){
-  let a = seed>>>0;
-  return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1 | a); t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t; return ((t ^ t>>>14) >>> 0) / 4294967296; };
-}
-
-// dropFiller=true: la pareja sobrante NO se repite como "relleno": se devuelve en `leftover`
-// para que buildSchedule la cruce con la sobrante de otro grupo (partido entre grupos).
-function buildGroupMatches(size, ensureOpponents, dropFiller){
-  const N = size % 2 === 0 ? size : size + 1;
-  const BYE = size % 2 === 0 ? null : N;
-  const megarounds = circleFactorization(N).map(r=> r.filter(p=> !(BYE && (p[0]===BYE || p[1]===BYE))));
-  const parityMin = (size%4===2 || size%4===3) ? 1 : 0;   // mínimo teórico de parejas sobrantes
-
-  function attempt(rounds){
-    const queue = [];
-    rounds.forEach(r=>r.forEach(p=>queue.push(p)));
-    if(ensureOpponents){
-      const smart = buildMatchesSmart(queue, dropFiller);
-      const missing = computeMissingOpponentPairs(smart.coveredOpponents, size);
-      const extra = buildOpponentFillerMatches(missing, size);
-      return {matches: smart.matches.concat(extra), fillerCount: smart.fillerCount, extraOpponentCount: extra.length, leftover: smart.leftover};
-    }
-    const basic = buildMatches(queue, dropFiller);
-    return {matches: basic.matches, fillerCount: basic.fillerCount, extraOpponentCount: 0, leftover: basic.leftover};
-  }
-  const cost = r => (r.fillerCount + r.leftover.length) * 1000 + r.extraOpponentCount;
-  let best = attempt(megarounds);
-  // Búsqueda con varios órdenes (semilla fija: mismo resultado siempre) para minimizar rellenos y partidos extra
-  if(ensureOpponents && (best.extraOpponentCount>0 || best.fillerCount + best.leftover.length > parityMin)){
-    const rnd = seededRng(size*7919 + 17);
-    for(let k=0;k<60;k++){
-      const order = megarounds.map(r=>r.slice());
-      for(let i=order.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
-      order.forEach(r=>{ for(let i=r.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; } });
-      const cand = attempt(order);
-      if(cost(cand) < cost(best)) best = cand;
-      if(best.extraOpponentCount===0 && best.fillerCount + best.leftover.length <= parityMin) break;
-    }
-  }
-  return best;
-}
-
-// Todos contra todos entre parejas fijas (size = número de parejas, numeradas 1..size)
-function buildPairGroupMatches(size){
-  const N = size % 2 === 0 ? size : size + 1;
-  const GHOST = size % 2 === 0 ? null : N;
-  const matches = [];
-  circleFactorization(N).forEach(r=>r.forEach(p=>{
-    if(GHOST && (p[0]===GHOST || p[1]===GHOST)) return;
-    matches.push({a:[p[0]], b:[p[1]], filler:false});
-  }));
-  return {matches, fillerCount:0, extraOpponentCount:0, leftover:[]};
-}
-
-// Variante de buildMatches que, en cada paso, elige entre las parejas restantes la que
-// cubra más rivalidades (pareja-vs-pareja) todavía no vistas, para minimizar partidos extra.
-function buildMatchesSmart(queue, dropFiller){
-  const coveredOpponents = new Set();
-  const matches = [];
-  const leftover = [];
-  let fillerCount = 0;
-  const q = queue.slice();
-  while(q.length>0){
-    const p1 = q.shift();
-    let bestIdx = -1, bestNew = -1;
-    for(let i=0;i<q.length;i++){
-      const p2 = q[i];
-      if(p2[0]===p1[0] || p2[0]===p1[1] || p2[1]===p1[0] || p2[1]===p1[1]) continue;
-      let newCount = 0;
-      p1.forEach(x=>p2.forEach(y=>{ if(!coveredOpponents.has(opponentKey(x,y))) newCount++; }));
-      if(newCount>bestNew){ bestNew=newCount; bestIdx=i; if(newCount===4) break; }
-    }
-    if(bestIdx===-1){
-      if(dropFiller){ leftover.push(p1); continue; }
-      let fillerPartner = null;
-      outer:
-      for(const m of matches){
-        for(const p of [m.a, m.b]){
-          if(p[0]!==p1[0] && p[0]!==p1[1] && p[1]!==p1[0] && p[1]!==p1[1]){ fillerPartner = p; break outer; }
-        }
-      }
-      matches.push({a:p1, b:fillerPartner || p1, filler:true});
-      fillerCount++;
-      if(fillerPartner){ p1.forEach(x=>fillerPartner.forEach(y=>coveredOpponents.add(opponentKey(x,y)))); }
-    } else {
-      const p2 = q.splice(bestIdx,1)[0];
-      matches.push({a:p1, b:p2, filler:false});
-      p1.forEach(x=>p2.forEach(y=>coveredOpponents.add(opponentKey(x,y))));
-    }
-  }
-  return {matches, fillerCount, coveredOpponents, leftover};
-}
-
-function opponentKey(a,b){ return [Math.min(a,b),Math.max(a,b)].join('-'); }
-
-function computeMissingOpponentPairs(coveredOpponents, N){
-  const missing = [];
-  for(let i=1;i<=N;i++){
-    for(let j=i+1;j<=N;j++){
-      if(!coveredOpponents.has(opponentKey(i,j))) missing.push([i,j]);
-    }
-  }
-  return missing;
-}
-
-// Genera partidos adicionales para que todo par de jugadores se enfrente como rival al menos una vez
-function buildOpponentFillerMatches(missingPairs, N){
-  const missingSet = new Set(missingPairs.map(([a,b])=>opponentKey(a,b)));
-  const extraMatches = [];
-  while(missingSet.size>0){
-    const first = missingSet.values().next().value;
-    missingSet.delete(first);
-    const [x,y] = first.split('-').map(Number);
-    let chosen = null;
-    for(const k of missingSet){
-      const [p,q] = k.split('-').map(Number);
-      if(p!==x && p!==y && q!==x && q!==y){ chosen = [p,q]; missingSet.delete(k); break; }
-    }
-    let p,q;
-    if(chosen){ [p,q] = chosen; }
-    else {
-      const others = [];
-      for(let k=1;k<=N;k++){ if(k!==x && k!==y) others.push(k); }
-      p = others[0]; q = others[1];
-    }
-    extraMatches.push({a:[x,p], b:[y,q], filler:false, extraOpponent:true});
-    [opponentKey(x,q), opponentKey(p,y)].forEach(k=>missingSet.delete(k));
-  }
-  return extraMatches;
-}
-
-/* ============ Resultado de un partido según modalidad ============ */
-function gamesOf(t){ return (t && t.gamesPerMatch) ? t.gamesPerMatch : 4; }
-function emptyScore(mode){
-  if(mode === 'draw') return {a:'', b:''};
-  return mode === 'regular'
-    ? {s1a:'', s1b:'', s2a:'', s2b:'', s3a:'', s3b:''}
-    : {ga:'', gb:''};
-}
-
-// Devuelve: complete, error, needsTiebreak, gamesA, gamesB, winner ('A'|'B'|null)
-// Validez de un set según el formato: 'set' (a 6) o 'short' (a 4). fmt vacío = torneos antiguos (sin validar)
-function setValid(a, b, fmt){
-  const hi = Math.max(a,b), lo = Math.min(a,b);
-  if(fmt === 'short') return hi===4 && lo<=3;                       // 4-0..4-2 y 4-3 (tiebreak a 3-3)
-  return (hi===6 && lo<=4) || (hi===7 && (lo===5 || lo===6));      // 6-0..6-4, 7-5 y 7-6 (tiebreak a 6-6)
-}
-function setIsTiebreak(a, b, fmt){
-  const hi = Math.max(a,b), lo = Math.min(a,b);
-  return fmt === 'short' ? (hi===4 && lo===3) : (hi===7 && lo===6);
-}
-// Puntos del tiebreak del set (opcionales): si se llenan, deben ser coherentes con el set
-function tbPointsValid(sa, sb, ta, tb){
-  const na=Number(ta), nb=Number(tb);
-  if(na===nb || Math.max(na,nb)<7 || Math.abs(na-nb)<2) return false;
-  return (na>nb) === (Number(sa)>Number(sb));
-}
-function computeMatchResult(mode, sc, games, setFormat){
-  games = games || 4;
-  if(mode === 'americano'){
-    if(sc.ga==='' || sc.gb==='') return {complete:false, error:false, needsTiebreak:false};
-    const a = Number(sc.ga), b = Number(sc.gb);
-    if(a+b!==games) return {complete:false, error:true, needsTiebreak:false, games:games};
-    return {complete:true, error:false, needsTiebreak:false, gamesA:a, gamesB:b, winner: a>b?'A':(b>a?'B':null)};
-  }
-  // regular
-  if(setFormat){
-    for(const k of ['1','2']){
-      const a = sc['s'+k+'a'], b = sc['s'+k+'b'];
-      if(a!=='' && b!=='' && !setValid(Number(a), Number(b), setFormat)) return {complete:false, error:true, badSet:setFormat, needsTiebreak:false};
-      const ta = sc['t'+k+'a'], tb = sc['t'+k+'b'];
-      if(a!=='' && b!=='' && setIsTiebreak(Number(a),Number(b),setFormat) && ta!==undefined && tb!==undefined && ta!=='' && tb!=='' &&
-         !tbPointsValid(a,b,ta,tb))
-        return {complete:false, error:true, badTb:true, needsTiebreak:false};
-    }
-  }
-  if(sc.s1a==='' || sc.s1b==='' || sc.s2a==='' || sc.s2b==='') return {complete:false, error:false, needsTiebreak:false};
-  const n1a=Number(sc.s1a), n1b=Number(sc.s1b), n2a=Number(sc.s2a), n2b=Number(sc.s2b);
-  if(n1a===n1b || n2a===n2b) return {complete:false, error:true, needsTiebreak:false};
-  const w1 = n1a>n1b ? 'A':'B';
-  const w2 = n2a>n2b ? 'A':'B';
-  let gamesA = n1a+n2a, gamesB = n1b+n2b;
-  if(w1===w2){
-    return {complete:true, error:false, needsTiebreak:false, gamesA, gamesB, winner:w1};
-  }
-  // 1-1, se necesita super tiebreak
-  if(sc.s3a==='' || sc.s3b===''){
-    return {complete:false, error:false, needsTiebreak:true, gamesA, gamesB};
-  }
-  const n3a = Number(sc.s3a), n3b = Number(sc.s3b);
-  if(n3a===n3b || Math.max(n3a,n3b) < 10){
-    return {complete:false, error:true, needsTiebreak:true, gamesA, gamesB};
-  }
-  const w3 = n3a>n3b ? 'A':'B';
-  if(w3==='A') gamesA += 1; else gamesB += 1;
-  return {complete:true, error:false, needsTiebreak:true, gamesA, gamesB, winner:w3};
-}
-
-
-
-/* ============ Estilos del cuadro (draw) y de la ventana de score ============ */
-const BRACKET_CSS = `
-  .bracket-wrap{overflow-x:auto;padding-bottom:10px;-webkit-overflow-scrolling:touch;}
-  .bracket{display:flex;align-items:stretch;min-width:max-content;padding:4px 2px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;}
-  .b-col{width:240px;flex:none;margin-right:40px;display:flex;flex-direction:column;}
-  .b-col:last-child{margin-right:0;}
-  .b-title{font-size:17px;font-weight:700;color:#1F2937;text-align:center;text-transform:uppercase;letter-spacing:.4px;padding:4px 0 8px;}
-  .b-slots{display:flex;flex-direction:column;height:calc(var(--n0) * 150px);}
-  .b-slot{flex:1 1 0;display:flex;align-items:center;position:relative;}
-  .b-slot i{position:absolute;pointer-events:none;display:block;}
-  .ln-out{left:100%;width:20px;top:50%;border-top:2px solid #9CA3AF;}
-  .ln-in{left:-20px;width:20px;top:50%;border-top:2px solid #9CA3AF;}
-  .ln-v{left:calc(100% + 20px);width:0;border-left:2px solid #9CA3AF;}
-  .b-slot.top .ln-v{top:50%;bottom:0;}
-  .b-slot.bot .ln-v{top:0;bottom:50%;}
-  .b-match{width:100%;background:#fff;border:1px solid #D1D5DB;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.06);overflow:hidden;}
-  .b-match.clickable{cursor:pointer;border-color:#B8960B;}
-  .b-match.bye{opacity:.75;}
-  .b-num{font-size:13px;color:#6B7280;background:#F3F4F6;padding:2px 8px;font-weight:600;}
-  .b-row{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;font-size:17px;border-top:1px solid #EEEDE6;}
-  .b-row.win{font-weight:700;background:#FFF8DA;}
-  .b-row.lose{color:#6B7280;}
-  .b-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .b-sc{display:flex;gap:4px;margin-left:6px;}
-  .b-set{min-width:20px;text-align:center;font-variant-numeric:tabular-nums;}
-  .b-set.w{font-weight:800;color:#111827;}
-  .b-set.stb{border:1px dashed #9CA3AF;border-radius:4px;padding:0 3px;}
-  .b-set sup{font-size:11px;}
-  .b-tbd{color:#9CA3AF;font-style:italic;font-weight:400;}
-  .b-foot{font-size:13px;padding:3px 8px;color:#6B7280;background:#FAFAF7;}
-  .b-foot.ok{color:#1D9E75;} .b-foot.err{color:#D85A30;}
-  .b-champ{width:100%;border:2px solid #F8CF18;background:#FFFBEC;border-radius:10px;padding:12px 10px;text-align:center;font-weight:800;font-size:19px;}
-`;
-const MODAL_CSS = `
-  .modal-back{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(17,24,39,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;}
-  .modal{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:420px;max-height:92vh;overflow:auto;}
-  .m-title{font-size:15.5px;font-weight:700;color:#B8960B;text-transform:uppercase;letter-spacing:.4px;}
-  .m-teams{font-size:18px;margin:4px 0 10px;line-height:1.35;}
-  .m-head{display:flex;justify-content:space-between;font-size:15px;font-weight:700;color:#1F2937;margin-bottom:4px;padding-left:96px;gap:8px;}
-  .m-head span{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .m-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:15.5px;}
-  .m-row .m-lbl{width:88px;color:#6B7280;font-size:14.5px;}
-  .m-row.tb .m-lbl{color:#B8960B;font-weight:600;}
-  .m-row .score-input{flex:1;height:40px;font-size:21.5px;}
-  .m-row2{display:flex;align-items:center;gap:8px;margin:8px 0;}
-  .m-row2 .m-name{flex:1;font-size:17px;font-weight:600;}
-  .m-row2 .score-input{width:80px;height:42px;font-size:24px;}
-  .m-msg{font-size:15px;color:#6B7280;margin-top:8px;min-height:18px;}
-  .m-msg .ok{color:#1D9E75;font-weight:700;} .m-msg .err{color:#D85A30;font-weight:700;}
-`;
-(function injectStyles(){
-  const st = document.createElement('style');
-  st.textContent = BRACKET_CSS + MODAL_CSS;
-  document.head.appendChild(st);
-})();
-
-/* ============ Draw con eliminación directa ============ */
-function seedOrder(S){
-  let o = [1,2];
-  while(o.length<S){ const n=o.length*2; o = o.flatMap(x=>[x, n+1-x]); }
-  return o;
-}
-function drawSizeFor(P){ let S=4; while(S<P) S*=2; return S; }
-function defaultSlots(P, S){ return seedOrder(S).map(sd=> sd<=P ? sd : 0); }
-function randomSlots(P, S){
-  const perm = []; for(let i=1;i<=P;i++) perm.push(i);
-  for(let i=perm.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [perm[i],perm[j]]=[perm[j],perm[i]]; }
-  return seedOrder(S).map(sd=> sd<=P ? perm[sd-1] : 0);
-}
-function slotsValid(slots){
-  for(let m=0;m<slots.length/2;m++){ if(slots[2*m]===0 && slots[2*m+1]===0) return false; }
-  return true;
-}
-function drawRoundName(matches){
-  return ({1:'Final',2:'Semifinales',4:'Cuartos de final',8:'Octavos de final'})[matches] || ('Ronda de '+matches*2);
-}
-function drawFormatOf(t){ return (t && t.drawFormat) ? t.drawFormat : 'points'; }   // 'points' = torneos anteriores
-function drawFormatLabel(fmt){
-  return ({sets2:'2 sets + super tiebreak a 10 si hay 1-1', one:'1 set (si empatan 5-5 se juega hasta 7-5)', short:'1 short set (si empatan 3-3 se juega hasta 5-3)', points:'score libre (gana el más alto)'})[fmt] || '';
-}
-function drawEmptyScore(fmt){
-  return fmt==='sets2' ? {s1a:'',s1b:'',s2a:'',s2b:'',s3a:'',s3b:'',t1a:'',t1b:'',t2a:'',t2b:''} : {a:'',b:''};
-}
-function drawMatchMinutes(t){ return ({sets2:70, one:45, short:30, points:45})[drawFormatOf(t)] || 45; }
-function oneSetValid(a, b, fmt){
-  const hi = Math.max(a,b), lo = Math.min(a,b);
-  if(fmt==='short') return (hi===4 && lo<=2) || (hi===5 && lo===3);
-  return (hi===6 && lo<=4) || (hi===7 && lo===5);
-}
-// Resultado de un partido del draw según el formato elegido: winner 'A' | 'B' | null
-function drawMatchResult(t, sc){
-  const fmt = drawFormatOf(t);
-  if(!sc) return {complete:false, error:false, winner:null};
-  if(fmt==='sets2'){
-    const res = computeMatchResult('regular', sc, null, 'set');
-    return {complete:res.complete, error:!!res.error, needsTb:!!res.needsTiebreak, winner:res.winner||null,
-            gamesA:res.gamesA, gamesB:res.gamesB, msg: matchStatusLabel(res).text};
-  }
-  if(sc.a==='' || sc.b==='' || sc.a===undefined || sc.b===undefined) return {complete:false, error:false, winner:null};
-  const a = Number(sc.a), b = Number(sc.b);
-  if(fmt==='points'){
-    if(a===b) return {complete:false, error:true, winner:null, msg:'Empate no permitido: debe haber un ganador'};
-    return {complete:true, error:false, winner:a>b?'A':'B', gamesA:a, gamesB:b};
-  }
-  if(!oneSetValid(a,b,fmt)){
-    return {complete:false, error:true, winner:null,
-            msg: fmt==='short' ? 'Short set inválido: usa 4-0, 4-1, 4-2 o 5-3' : 'Set inválido: usa 6-0 a 6-4 o 7-5'};
-  }
-  return {complete:true, error:false, winner:a>b?'A':'B', gamesA:a, gamesB:b};
-}
-// Celdas de sets [{a, b, supA, supB, stb}] a partir de un score de 2 sets + super tiebreak
-function setsFromScore(sc, tbFmt){
-  const cells = [];
-  [1,2].forEach(k=>{
-    const a = sc['s'+k+'a'], b = sc['s'+k+'b'];
-    if(a!==undefined && b!==undefined && a!=='' && b!==''){
-      const c = {a, b};
-      const ta = sc['t'+k+'a'], tb = sc['t'+k+'b'];
-      if(ta!=='' && tb!=='' && ta!==undefined && tb!==undefined && setIsTiebreak(Number(a),Number(b),tbFmt)){
-        const loserPts = Math.min(Number(ta), Number(tb));
-        if(Number(a)<Number(b)) c.supA = loserPts; else c.supB = loserPts;
-      }
-      cells.push(c);
-    }
-  });
-  if(sc.s3a!==undefined && sc.s3b!==undefined && sc.s3a!=='' && sc.s3b!=='') cells.push({a:sc.s3a, b:sc.s3b, stb:true});
-  return cells;
-}
-function drawScoreCells(t, sc){
-  const fmt = drawFormatOf(t);
-  if(!sc) return [];
-  if(fmt==='sets2') return setsFromScore(sc, 'set');
-  return (sc.a!=='' && sc.b!=='' && sc.a!==undefined) ? [{a:sc.a, b:sc.b}] : [];
-}
-function drawScoreText(t, sc){
-  return drawScoreCells(t, sc).map(c=> (c.stb?'[':'') + c.a + '-' + c.b + (c.supA!==undefined?'('+c.supA+')':'') + (c.supB!==undefined?'('+c.supB+')':'') + (c.stb?']':'')).join(' ');
-}
-function drawHasScores(t){
-  return Object.keys(t.scores).some(k=> t.scores[k] && Object.values(t.scores[k]).some(v=> v!=='' && v!==undefined));
-}
-// Resuelve el cuadro: a/b = id de pareja, 0 = BYE, null = por definir
-function resolveDraw(t){
-  const S = t.draw.size, slots = t.draw.slots;
-  const rounds = [];
-  let count = S/2, r = 0;
-  while(count>=1){
-    const round = [];
-    for(let m=0;m<count;m++){
-      let a, b;
-      if(r===0){ a = slots[2*m]; b = slots[2*m+1]; }
-      else { a = rounds[r-1][2*m].winner; b = rounds[r-1][2*m+1].winner; }
-      const sc = t.scores[r+'-'+m];
-      let winner = null, auto = false, error = false, msg = '', needsTb = false, gamesA, gamesB;
-      if(a===0 && b===0){ winner = 0; auto = true; }
-      else if(a===0 && b>0){ winner = b; auto = true; }
-      else if(b===0 && a>0){ winner = a; auto = true; }
-      else if(a>0 && b>0){
-        const res = drawMatchResult(t, sc);
-        error = !!res.error; msg = res.msg || ''; needsTb = !!res.needsTb; gamesA = res.gamesA; gamesB = res.gamesB;
-        if(res.winner) winner = res.winner==='A' ? a : b;
-      }
-      round.push({a, b, winner, auto, error, msg, needsTb, gamesA, gamesB});
-    }
-    rounds.push(round);
-    count = count/2; r++;
-  }
-  return {rounds};
-}
-function cascadeClear(t, old){
-  const R = old.rounds.length;
-  for(let r=1;r<R;r++){
-    const cur = resolveDraw(t);
-    cur.rounds[r].forEach((m, mi)=>{
-      const o = old.rounds[r][mi];
-      if(m.a!==o.a || m.b!==o.b) t.scores[r+'-'+mi] = drawEmptyScore(drawFormatOf(t));
-    });
-  }
-}
-function drawStats(t){
-  const res = resolveDraw(t);
-  const P = t.draw.pairs;
-  const st = {};
-  for(let i=1;i<=P;i++) st[i] = {num:i, name:playerName(t,i), pj:0, pf:0, pc:0, elimRound:null, champion:false};
-  res.rounds.forEach((round, r)=>{
-    round.forEach((m, mi)=>{
-      if(m.winner===null || m.winner===0) return;
-      if(!m.auto){
-        const na=m.gamesA, nb=m.gamesB;
-        st[m.a].pj++; st[m.b].pj++;
-        st[m.a].pf+=na; st[m.a].pc+=nb; st[m.b].pf+=nb; st[m.b].pc+=na;
-      }
-      const loser = (m.a===m.winner) ? m.b : m.a;
-      if(loser>0) st[loser].elimRound = r;
-      if(r===res.rounds.length-1) st[m.winner].champion = true;
-    });
-  });
-  const R = res.rounds.length;
-  const rows = Object.values(st).map(x=>{
-    let label, key;
-    if(x.champion){ label='Campeón'; key=0; }
-    else if(x.elimRound===null){ label='En competencia'; key=-1; }
-    else {
-      const matches = res.rounds[x.elimRound].length;
-      label = ({1:'Finalista',2:'Semifinalista',4:'Cuartofinalista',8:'Octavofinalista'})[matches] || 'Eliminado';
-      key = Math.log2(matches)+1;
-    }
-    x.label=label; x.key=key;
-    x.ratio = x.pc>0 ? x.pf/x.pc : x.pf;
-    return x;
-  });
-  rows.sort((p,q)=> p.key-q.key || q.ratio-p.ratio || (q.pf-q.pc)-(p.pf-p.pc));
-  return {rows, res};
-}
-function drawMinutes(t, courts){
-  const res = resolveDraw(t);
-  let total = 0;
-  res.rounds.forEach((round, r)=>{
-    const real = round.filter(m=> !(m.a===0 || m.b===0)).length;
-    total += Math.ceil(real/courts)*drawMatchMinutes(t);
-  });
-  return total;
-}
-function makeDrawTournament(name, P, courts, drawFormat){
-  const S = drawSizeFor(P);
-  const slots = defaultSlots(P, S);
-  const players = {};
-  for(let i=1;i<=P;i++) players[i] = 'Pareja ' + i;
-  const t = {
-    id: 't' + Date.now() + Math.floor(Math.random()*1000),
-    name: name || 'Draw',
-    mode: 'draw', N: P, courts, gamesPerMatch: null, groups: 1, groupSizes: [P],
-    players, physRounds: [], totalMatches: P-1, fillerCount: 0, extraOpponentCount: 0,
-    drawFormat: (drawFormat==='one' || drawFormat==='short') ? drawFormat : 'sets2',
-    draw: {size:S, pairs:P, slots}, scores: {}
-  };
-  for(let r=0, c=S/2; c>=1; r++, c/=2) for(let m=0;m<c;m++) t.scores[r+'-'+m] = drawEmptyScore(t.drawFormat);
-  return t;
-}
-
-/* ============ Roles y sesión ============ */
-/* ============ Almacenamiento multi-torneo (máx 4) ============ */
-const STORAGE_KEY = 'padel-app-state-v2';
-const OLD_STORAGE_KEY = 'padel-tournament-state-v1';
-const MAX_TOURNAMENTS = 4;
-let app = null; // {tournaments:{id:{...}}, order:[ids], activeId}
-
-function activeTournament(){
-  if(!app || !app.activeId) return null;
-  return app.tournaments[app.activeId];
-}
-
-function makeTournament(name, mode, N, courts, groups, games, setFormat, inscription){
-  if(mode === 'draw') return makeDrawTournament(name, N, courts, setFormat);
-  const ensureOpponents = (mode === 'americano');
-  const numGroups = (groups>1) ? groups : 1;
-  const pairMode = (mode === 'regular' && inscription === 'pairs');
-  const {physRounds, totalMatches, fillerCount, extraOpponentCount, crossCount, groupSizes} = buildSchedule(N, courts, ensureOpponents, numGroups, pairMode);
-  const pairsCount = pairMode ? N : null;
-  if(pairMode) N = 2*N;   // N = número de jugadores (2 por pareja)
-  const players = {};
-  for(let i=1;i<=N;i++) players[i] = 'Jugador ' + i;
-  const scores = {};
-  physRounds.forEach((round, ri)=>{
-    round.forEach((m, ci)=>{
-      if(!m) return;
-      scores[ri+'-'+ci] = emptyScore(mode);
-    });
-  });
-  return {
-    id: 't' + Date.now() + Math.floor(Math.random()*1000),
-    name: name || 'Torneo',
-    mode, N, courts, gamesPerMatch: (mode==="americano" ? (games===6?6:4) : null), setFormat: (mode==="regular" ? (setFormat==="short"?"short":"set") : null), groups: numGroups, groupSizes, players, physRounds, totalMatches, fillerCount, extraOpponentCount, crossCount: crossCount||0,
-    inscription: (mode==='regular' ? (pairMode ? 'pairs' : 'individual') : null), pairsCount, scores
-  };
-}
-
-function loadApp(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw){
-      const parsed = JSON.parse(raw);
-      if(parsed && parsed.tournaments) return parsed;
-    }
-  }catch(e){}
-  // migración desde la versión anterior (un solo torneo, siempre modalidad americano)
-  try{
-    const oldRaw = localStorage.getItem(OLD_STORAGE_KEY);
-    if(oldRaw){
-      const old = JSON.parse(oldRaw);
-      if(old && old.N && old.physRounds){
-        const t = {
-          id: 't' + Date.now(),
-          name: 'Torneo 1',
-          mode: 'americano',
-          N: old.N, courts: old.courts || 2,
-          players: old.players, physRounds: old.physRounds,
-          totalMatches: old.totalMatches, fillerCount: old.fillerCount, extraOpponentCount: 0,
-          scores: old.scores
-        };
-        return {tournaments:{[t.id]:t}, order:[t.id], activeId:t.id};
-      }
-    }
-  }catch(e){}
-  return {tournaments:{}, order:[], activeId:null};
-}
-function saveApp(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(app)); }catch(e){}
-}
-
-function createTournament(name, mode, N, courts, groups, games, setFormat, inscription){
-  if(app.order.length >= MAX_TOURNAMENTS){
-    return {ok:false, msg:'Ya tienes ' + MAX_TOURNAMENTS + ' torneos guardados. Borra uno antes de crear otro.'};
-  }
-  const pairMode = (mode === 'regular' && inscription === 'pairs');
-  if(groups>1 && !groupsFeasible(N, groups, pairMode)){
-    return {ok:false, msg: groupsError(N, groups, pairMode)};
-  }
-  const t = makeTournament(name, mode, N, courts, groups, games, setFormat, inscription);
-  app.tournaments[t.id] = t;
-  app.order.push(t.id);
-  app.activeId = t.id;
-  saveApp();
-  return {ok:true, id:t.id};
-}
-function deleteTournament(id){
-  delete app.tournaments[id];
-  app.order = app.order.filter(x=>x!==id);
-  if(app.activeId === id) app.activeId = app.order[0] || null;
-  saveApp();
-}
-function renameTournament(id, newName){
-  if(app.tournaments[id]){ app.tournaments[id].name = newName; saveApp(); }
-}
-function switchTournament(id){
-  if(app.tournaments[id]){ app.activeId = id; saveApp(); renderAll(); }
-}
-
-/* ============ Utilidades de presentación ============ */
-function escapeHtml(str){
-  return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function playerName(t, num){ return t.players[num] || ('Jugador '+num); }
-
-function groupBadgeText(m){
-  const L = i=> String.fromCharCode(65+i);
-  return (m.cross!==undefined && m.cross!==null) ? ('Grupos ' + L(m.group||0) + ' y ' + L(m.cross)) : ('Grupo ' + L(m.group||0));
-}
-
-function groupPlayerRange(t, gi){
-  const sizes = t.groupSizes && t.groupSizes.length ? t.groupSizes : [t.N];
-  let offset = 0;
-  for(let i=0;i<gi;i++) offset += sizes[i];
-  return {start: offset+1, end: offset+sizes[gi]};
-}
-
-function groupLetterOf(t, num){
-  if(!t.groupSizes || t.groupSizes.length<=1) return '';
-  for(let gi=0; gi<t.groupSizes.length; gi++){
-    const r = groupPlayerRange(t, gi);
-    if(num>=r.start && num<=r.end) return String.fromCharCode(65+gi);
-  }
-  return '';
-}
-
-function computeRanking(t, groupIndex){
-  let playerIds;
-  if(groupIndex===undefined || !t.groupSizes || t.groupSizes.length<=1){
-    playerIds = [];
-    for(let i=1;i<=t.N;i++) playerIds.push(i);
-  } else {
-    const {start, end} = groupPlayerRange(t, groupIndex);
-    playerIds = [];
-    for(let i=start;i<=end;i++) playerIds.push(i);
-  }
-  const gf={}, gc={}, pj={};
-  playerIds.forEach(i=>{ gf[i]=0; gc[i]=0; pj[i]=0; });
-  t.physRounds.forEach((round, ri)=>{
-    round.forEach((m, ci)=>{
-      if(!m) return;
-      if(groupIndex!==undefined && (m.group||0)!==groupIndex && m.cross!==groupIndex) return;
-      const sc = t.scores[ri+'-'+ci];
-      const res = computeMatchResult(t.mode, sc, gamesOf(t), t.setFormat);
-      if(!res.complete) return;
-      m.a.forEach(p=>{ if(gf[p]===undefined) return; gf[p]+=res.gamesA; gc[p]+=res.gamesB; pj[p]+=1; });
-      m.b.forEach(p=>{ if(gf[p]===undefined) return; gf[p]+=res.gamesB; gc[p]+=res.gamesA; pj[p]+=1; });
-    });
-  });
-  const rows = [];
-  playerIds.forEach(i=>{
-    const ratio = gc[i]>0 ? gf[i]/gc[i] : (gf[i]>0 ? gf[i] : 0);
-    rows.push({num:i, group:groupLetterOf(t,i), name:playerName(t,i), pj:pj[i], gf:gf[i], gc:gc[i], diff:gf[i]-gc[i], ratio});
-  });
-  let out = rows;
-  if(t.inscription === 'pairs'){
-    out = rows.filter(r=> r.num % 2 === 1).map(r=> Object.assign({}, r, {name: playerName(t,r.num) + ' / ' + playerName(t,r.num+1), isPair:true}));
-  }
-  out.sort((a,b)=> b.ratio-a.ratio || b.diff-a.diff);
-  return out;
-}
-
-/* ============ Render: selector de torneo y lista ============ */
-function modeLabel(t, long){
-  if(t.mode==='draw') return 'Draw';
-  if(t.mode==='regular') return long && t.setFormat ? ('Regular · '+(t.setFormat==='short'?'short set':'set a 6')+(t.inscription==='pairs'?' · parejas':'')) : 'Regular';
-  return long ? ('Americano · '+gamesOf(t)+' games') : 'Americano';
-}
-
-function renderTournamentSelector(){
-  const sel = document.getElementById('tournamentSelector');
-  sel.innerHTML = '';
-  if(app.order.length===0){
-    const opt = document.createElement('option');
-    opt.textContent = 'No hay torneos creados';
-    sel.appendChild(opt);
-    sel.disabled = true;
-    return;
-  }
-  sel.disabled = false;
-  app.order.forEach(id=>{
-    const t = app.tournaments[id];
-    const opt = document.createElement('option');
-    opt.value = id;
-    opt.textContent = t.name + ' (' + modeLabel(t) + ')';
-    if(id === app.activeId) opt.selected = true;
-    sel.appendChild(opt);
-  });
-}
-
-function renderTournamentList(){
-  const box = document.getElementById('tournamentList');
-  box.innerHTML = '';
-  if(app.order.length===0){
-    box.innerHTML = '<div class="note">Todavía no has creado ningún torneo.</div>';
-    return;
-  }
-  app.order.forEach(id=>{
-    const t = app.tournaments[id];
-    const div = document.createElement('div');
-    div.className = 'tlist-item' + (id===app.activeId ? ' active' : '');
-    div.innerHTML =
-      '<div class="tname">' + escapeHtml(t.name) +
-      '<span class="badge ' + t.mode + '">' + modeLabel(t, true) + '</span></div>' +
-      '<div class="tmeta">' + (t.mode==='draw'
-        ? (t.N + ' parejas &middot; cuadro de ' + t.draw.size + ' &middot; ' + (t.N-1) + ' partidos')
-        : ((t.inscription==='pairs' ? (t.pairsCount + ' parejas') : (t.N + ' jugadores')) + ' &middot; ' + t.courts + ' cancha(s) &middot; ' + t.physRounds.length + ' rondas' +
-           ((t.groups||1)>1 ? ' &middot; ' + t.groups + ' grupos' : ''))) + '</div>' +
-      '<div class="tactions">' +
-        (id!==app.activeId ? '<button class="secondary tsel-btn" data-id="'+id+'">Seleccionar</button>' : '') +
-        '<button class="secondary trename-btn" data-id="'+id+'">Renombrar</button>' +
-        '<button class="danger tdel-btn" data-id="'+id+'">Eliminar</button>' +
-      '</div>';
-    box.appendChild(div);
-  });
-  box.querySelectorAll('.tsel-btn').forEach(b=>b.addEventListener('click', ()=>switchTournament(b.dataset.id)));
-  box.querySelectorAll('.trename-btn').forEach(b=>b.addEventListener('click', ()=>{
-    const t = app.tournaments[b.dataset.id];
-    const name = prompt('Nuevo nombre del torneo:', t.name);
-    if(name && name.trim()){ renameTournament(b.dataset.id, name.trim()); renderAll(); }
-  }));
-  box.querySelectorAll('.tdel-btn').forEach(b=>b.addEventListener('click', ()=>{
-    const t = app.tournaments[b.dataset.id];
-    if(confirm('¿Eliminar el torneo "' + t.name + '" y todos sus resultados? Esta acción no se puede deshacer.')){
-      deleteTournament(b.dataset.id);
-      renderAll();
-    }
-  }));
-}
-
-let lastCountMode = null;
-function populateCountOptions(mode){
-  const sel = document.getElementById('newPlayerCount');
-  const insc = document.getElementById('newInscription').value;
-  const key = mode==='draw' ? 'draw' : ((mode==='regular' && insc==='pairs') ? 'pairs' : 'ind');
-  if(lastCountMode === key) return;
-  lastCountMode = key;
-  const cfg = {draw:[3,16,8], pairs:[4,16,8], ind:[8,30,16]}[key];
-  const unitTxt = key==='ind' ? ' jugadores' : ' parejas';
-  let html = '';
-  for(let n=cfg[0];n<=cfg[1];n++) html += '<option value="'+n+'"'+(n===cfg[2]?' selected':'')+'>'+n+unitTxt+'</option>';
-  sel.innerHTML = html;
-  document.getElementById('countLabel').textContent = key==='draw' ? 'Número de parejas (cuadro desde octavos; si no es potencia de 2, las demás pasan por bye)' :
-    (key==='pairs' ? 'Número de parejas inscritas' : 'Número de inscritos');
-}
-
-function renderNewFormatSummary(){
-  const courts = Number(document.getElementById('newCourtCount').value);
-  const mode = document.getElementById('newMode').value;
-  populateCountOptions(mode);
-  const N = Number(document.getElementById('newPlayerCount').value);
-  const ensureOpponents = (mode === 'americano');
-  const groups = (mode !== 'draw') ? Number(document.getElementById('newGroups').value) : 1;
-  const groupsSelect = document.getElementById('newGroups');
-  const groupsLabel = document.getElementById('groupsField');
-  groupsSelect.classList.toggle('hidden', mode === 'draw');
-  groupsLabel.classList.toggle('hidden', mode === 'draw');
-  document.getElementById('newSetFormat').classList.toggle('hidden', mode !== 'regular');
-  document.getElementById('setField').classList.toggle('hidden', mode !== 'regular');
-  document.getElementById('newInscription').classList.toggle('hidden', mode !== 'regular');
-  document.getElementById('newDrawFormat').classList.toggle('hidden', mode !== 'draw');
-  document.getElementById('drawFmtField').classList.toggle('hidden', mode !== 'draw');
-  document.getElementById('inscField').classList.toggle('hidden', mode !== 'regular');
-  const pairMode = (mode === 'regular' && document.getElementById('newInscription').value === 'pairs');
-  document.getElementById('newGames').classList.toggle('hidden', mode !== 'americano');
-  document.getElementById('gamesField').classList.toggle('hidden', mode !== 'americano');
-
-  if(mode === 'draw'){
-    const S = drawSizeFor(N), byes = S-N;
-    const tmp = makeDrawTournament('x', N, courts, document.getElementById('newDrawFormat').value);
-    const mins = drawMinutes(tmp, courts);
-    const h = Math.floor(mins/60), m = mins%60;
-    document.getElementById('newFormatSummary').innerHTML =
-      N + ' parejas &rarr; cuadro de ' + S + ' (' + drawRoundName(S/2) + ') &middot; ' + (N-1) + ' partidos &middot; ' +
-      byes + ' bye(s)' + (byes>0 ? ' (pasan directo a la siguiente ronda; puedes cambiarlos en el sorteo)' : '') +
-      '<br>&asymp; ' + h + 'h' + (m?' '+m+'min':'') + ' con ' + courts + ' cancha(s) (' + drawMatchMinutes(tmp) + ' min por partido). Formato: ' + drawFormatLabel(tmp.drawFormat) + '.';
-    return;
-  }
-
-  if(groups>1 && !groupsFeasible(N, groups, pairMode)){
-    document.getElementById('newFormatSummary').innerHTML = '<span style="color:#D85A30;">' + groupsError(N, groups, pairMode) + '</span>';
-    return;
-  }
-
-  const minutesPerRound = (mode==='americano' && Number(document.getElementById('newGames').value)===6) ? 35 : 25;
-  const {totalMatches, fillerCount, extraOpponentCount, crossCount, physRounds, groupSizes} = buildSchedule(N, courts, ensureOpponents, groups, pairMode);
-  const rounds = physRounds.length;
-  const totalMin = rounds*minutesPerRound;
-  const h = Math.floor(totalMin/60), m = totalMin%60;
-  let html =
-    (pairMode ? (N + ' parejas (' + (2*N) + ' jugadores)') : (N + ' jugadores')) + ', ' + courts + ' cancha(s) &rarr; ' + totalMatches + ' partidos &middot; ' + rounds + ' rondas &middot; ' +
-    '&asymp; ' + h + 'h' + (m? ' '+m+'min':'') + ' de juego';
-  if(mode==='regular'){
-    html += '<br>' + (document.getElementById('newSetFormat').value==='short'
-      ? 'Short set a 4 games: tiebreak si empatan 3-3 (se anota 4-3). Si hay 1 set cada uno, super tiebreak a 10.'
-      : 'Set a 6 games: tiebreak si empatan 6-6 (se anota 7-6). Si hay 1 set cada uno, super tiebreak a 10.');
-  }
-  if(groups>1){
-    html += '<br>Grupos: ' + groupSizes.map((s,i)=>'Grupo '+String.fromCharCode(65+i)+' ('+(pairMode ? (s/2)+' parejas' : s)+')').join(', ');
-  }
-  if(crossCount>0){
-    html += '<br>Incluye ' + crossCount + ' partido(s) entre grupos que evitan repetir parejas como relleno.';
-  }
-  if(fillerCount>0){
-    html += '<br>Incluye ' + fillerCount + ' partido(s) de relleno (repetición) por número impar de parejas.';
-  }
-  if(extraOpponentCount>0){
-    html += '<br>Incluye ' + extraOpponentCount + ' partido(s) extra para que todos se enfrenten como rivales al menos una vez.';
-  }
-  document.getElementById('newFormatSummary').innerHTML = html;
-}
-
-/* ============ Render: jugadores, métricas, calendario, ranking ============ */
-function renderDrawSetup(t, grid){
-  const P = t.draw.pairs, S = t.draw.size;
-  const locked = drawHasScores(t);
-  const head = (txt)=>{ const h=document.createElement('div'); h.style.cssText='grid-column:1 / -1;font-weight:700;font-size:15px;color:var(--navy);margin-top:8px;'; h.textContent=txt; return h; };
-  grid.appendChild(head('Parejas (escribe los nombres de cada pareja)'));
-  for(let i=1;i<=P;i++){
-    const wrap = document.createElement('div');
-    const label = document.createElement('span'); label.className='pn'; label.textContent='Pareja '+i;
-    const input = document.createElement('input');
-    input.type='text'; input.value=t.players[i]; input.dataset.num=i;
-    input.addEventListener('input', (e)=>{
-      t.players[e.target.dataset.num] = e.target.value || ('Pareja '+e.target.dataset.num);
-      renderCalendario(); renderRanking(); renderTournamentSelector(); saveApp();
-      refreshSlotOptions(t);
-    });
-    wrap.appendChild(label); wrap.appendChild(input); grid.appendChild(wrap);
-  }
-  grid.appendChild(head('Sorteo del cuadro (primera ronda: ' + drawRoundName(S/2) + ')'));
-  const msg = document.createElement('div');
-  msg.className='note'; msg.id='drawMsg'; msg.style.gridColumn='1 / -1';
-  msg.textContent = locked ? 'Ya hay resultados cargados: para cambiar el sorteo primero borra los resultados del torneo.' :
-    (S>P ? 'Elige BYE en una posición para que esa pareja pase directo a la siguiente ronda.' : 'Elige qué pareja juega en cada posición.');
-  grid.appendChild(msg);
-  const bw = document.createElement('div'); bw.style.cssText='grid-column:1 / -1;display:flex;gap:8px;flex-wrap:wrap;';
-  const b1 = document.createElement('button'); b1.type='button'; b1.className='secondary'; b1.id='btnDrawRandom'; b1.textContent='Sorteo aleatorio'; b1.disabled=locked;
-  const b2 = document.createElement('button'); b2.type='button'; b2.className='secondary'; b2.id='btnDrawSeed'; b2.textContent='Por orden de inscripción'; b2.disabled=locked;
-  b1.addEventListener('click', ()=>{ t.draw.slots = randomSlots(P,S); saveApp(); renderAll(); });
-  b2.addEventListener('click', ()=>{ t.draw.slots = defaultSlots(P,S); saveApp(); renderAll(); });
-  bw.appendChild(b1); bw.appendChild(b2); grid.appendChild(bw);
-  for(let m=0;m<S/2;m++){
-    const row = document.createElement('div'); row.className='draw-slot';
-    const lbl = document.createElement('span'); lbl.textContent='P'+(m+1); lbl.style.minWidth='24px';
-    row.appendChild(lbl);
-    [2*m, 2*m+1].forEach((pos, k)=>{
-      const sel = document.createElement('select'); sel.className='slot-select'; sel.dataset.pos=pos; sel.disabled=locked;
-      sel.addEventListener('change', (e)=>{
-        const v = Number(e.target.value), i = Number(e.target.dataset.pos);
-        const sl = t.draw.slots;
-        const j = v===0 ? sl.findIndex((x,q)=>x===0 && q!==i) : sl.indexOf(v);
-        if(j>=0 && j!==i){
-          const sw = sl.slice(); [sw[i],sw[j]] = [sw[j],sw[i]];
-          if(!slotsValid(sw)){
-            document.getElementById('drawMsg').textContent='No se puede: dos BYE quedarían enfrentados en el mismo partido.';
-            refreshSlotOptions(t); return;
-          }
-          t.draw.slots = sw;
-        }
-        saveApp(); renderAll();
-      });
-      row.appendChild(sel);
-      if(k===0){ const vs=document.createElement('span'); vs.textContent='vs'; row.appendChild(vs); }
-    });
-    grid.appendChild(row);
-  }
-  refreshSlotOptions(t);
-}
-function refreshSlotOptions(t){
-  const P = t.draw.pairs, hasBye = t.draw.size>P;
-  document.querySelectorAll('#playersGrid .slot-select').forEach(sel=>{
-    const pos = Number(sel.dataset.pos);
-    let html = '';
-    if(hasBye) html += '<option value="0">BYE (pasa directo)</option>';
-    for(let i=1;i<=P;i++) html += '<option value="'+i+'">'+escapeHtml(playerName(t,i))+'</option>';
-    sel.innerHTML = html;
-    sel.value = String(t.draw.slots[pos]);
-  });
-}
-
-function renderPlayersGrid(){
-  const grid = document.getElementById('playersGrid');
-  grid.innerHTML = '';
-  const t = activeTournament();
-  if(!t) return;
-  if(t.mode==='draw'){ renderDrawSetup(t, grid); return; }
-  const numGroups = t.groups || 1;
-
-  function buildInput(i){
-    const wrap = document.createElement('div');
-    const label = document.createElement('span');
-    label.className='pn';
-    label.textContent = t.inscription==='pairs' ? ('Pareja '+Math.ceil(i/2)+' · jugador '+(i%2?'1':'2')) : ('Jugador '+i);
-    const input = document.createElement('input');
-    input.type='text'; input.value = t.players[i]; input.dataset.num = i;
-    input.disabled = false;
-    input.addEventListener('input', (e)=>{
-      t.players[e.target.dataset.num] = e.target.value || ('Jugador '+e.target.dataset.num);
-      renderCalendario(); renderRanking(); renderTournamentSelector(); saveApp();
-    });
-    wrap.appendChild(label); wrap.appendChild(input);
-    return wrap;
-  }
-
-  if(numGroups<=1){
-    for(let i=1;i<=t.N;i++) grid.appendChild(buildInput(i));
-  } else if(t.inscription==='pairs'){
-    for(let gi=0; gi<numGroups; gi++){
-      const {start, end} = groupPlayerRange(t, gi);
-      const heading = document.createElement('div');
-      heading.style.cssText = 'grid-column:1 / -1;font-weight:700;font-size:15px;color:var(--navy);margin-top:8px;';
-      heading.textContent = 'Grupo ' + String.fromCharCode(65+gi) + ' (' + ((end-start+1)/2) + ' parejas)';
-      grid.appendChild(heading);
-      for(let i=start; i<=end; i++) grid.appendChild(buildInput(i));
-    }
-  } else {
-    for(let gi=0; gi<numGroups; gi++){
-      const {start, end} = groupPlayerRange(t, gi);
-      const heading = document.createElement('div');
-      heading.style.cssText = 'grid-column:1 / -1;font-weight:700;font-size:15px;color:var(--navy);margin-top:8px;';
-      heading.textContent = 'Grupo ' + String.fromCharCode(65+gi) + ' (' + (end-start+1) + ' jugadores)';
-      grid.appendChild(heading);
-      for(let i=start; i<=end; i++) grid.appendChild(buildInput(i));
-    }
-  }
-}
-
-function renderMetrics(){
-  const box = document.getElementById('metricsBox');
-  const t = activeTournament();
-  if(!t){ box.innerHTML=''; return; }
-  if(t.mode==='draw'){
-    const mins = drawMinutes(t, t.courts);
-    const hh = Math.floor(mins/60), mm = mins%60;
-    const byes = t.draw.size - t.draw.pairs;
-    box.innerHTML =
-      '<div class="metric"><div class="lbl">Parejas</div><div class="val">'+t.draw.pairs+'</div></div>' +
-      '<div class="metric"><div class="lbl">Partidos</div><div class="val">'+(t.draw.pairs-1)+'</div></div>' +
-      '<div class="metric"><div class="lbl">Byes</div><div class="val">'+byes+'</div></div>' +
-      '<div class="metric"><div class="lbl">Duración ('+t.courts+' cancha'+(t.courts>1?'s':'')+')</div><div class="val">'+hh+'h'+(mm?(' '+mm+'m'):'')+'</div></div>';
-    const bn = document.getElementById('fillerBanner');
-    bn.classList.remove('hidden');
-    bn.innerHTML = 'Draw de eliminación directa desde ' + drawRoundName(t.draw.size/2).toLowerCase() + '. Carga el score de cada partido: avanza la pareja con el score más alto. Las parejas con BYE pasan directo a la siguiente ronda.';
-    return;
-  }
-  const rounds = t.physRounds.length;
-  const minutesPerRound = gamesOf(t)===6 ? 35 : 25;
-  const totalMin = rounds*minutesPerRound;
-  const h = Math.floor(totalMin/60), m = totalMin%60;
-  box.innerHTML =
-    '<div class="metric"><div class="lbl">Partidos totales</div><div class="val">'+t.totalMatches+'</div></div>' +
-    '<div class="metric"><div class="lbl">Rondas ('+t.courts+' cancha'+(t.courts>1?'s':'')+')</div><div class="val">'+rounds+'</div></div>' +
-    '<div class="metric"><div class="lbl">Duración de juego</div><div class="val">'+h+'h'+(m?(' '+m+'m'):'')+'</div></div>' +
-    '<div class="metric"><div class="lbl">Modalidad</div><div class="val" style="font-size:15.5px;">'+(t.mode==='regular'?'Regular':'Americano')+'</div></div>';
-
-  const banner = document.getElementById('fillerBanner');
-  const notes = [];
-  if(t.crossCount>0){
-    notes.push('Incluye ' + t.crossCount + ' partido(s) entre grupos (etiqueta "Grupos A y B"): enfrentan a las parejas que sobraban de dos grupos, en lugar de repetir una pareja como relleno. Cuentan para el ranking de cada grupo y para el general.');
-  }
-  if(t.fillerCount>0){
-    notes.push('Incluye ' + t.fillerCount + ' partido(s) marcados como "Relleno": con ' + t.N + ' jugadores el número de parejas necesarias es impar, así que una pareja repite partido para completar cancha.');
-  }
-  if(t.extraOpponentCount>0){
-    notes.push('Incluye ' + t.extraOpponentCount + ' partido(s) marcados como "Extra rival": agregados para garantizar que todos se enfrenten como rivales al menos una vez.');
-  }
-  if(notes.length>0){
-    banner.classList.remove('hidden');
-    banner.innerHTML = notes.join('<br>');
-  } else {
-    banner.classList.add('hidden');
-  }
-}
-
-function matchStatusLabel(res){
-  if(res.complete) return {cls:'ok', text:'Registrado'};
-  if(res.badSet) return {cls:'err', text: res.badSet==='short' ? 'Set inválido: usa 4-0, 4-1, 4-2 o 4-3 (tiebreak)' : 'Set inválido: usa 6-0 a 6-4, 7-5 o 7-6 (tiebreak)'};
-  if(res.badTb) return {cls:'err', text:'Tiebreak inválido (mín. 7 puntos, diferencia de 2, ganador del set)'};
-  if(res.error) return {cls:'err', text: res.needsTiebreak ? 'Super tiebreak inválido (min. 10, sin empate)' : (res.games ? 'Marcador inválido: debe sumar '+res.games+' games' : 'Marcador inválido')};
-  if(res.needsTiebreak) return {cls:'pending', text:'Falta super tiebreak (1 set cada uno)'};
-  return {cls:'pending', text:'Pendiente'};
-}
-
-function scoreInputsHtml(mode, ri, ci, sc, readOnly, games, setFormat){
-  games = games || 4;
-  const dis = readOnly ? 'disabled' : '';
-  if(mode === 'americano'){
-    return (
-      '<div class="pair-line"><span class="pair-names">__A__</span>' +
-      '<input type="number" min="0" max="'+games+'" '+dis+' class="score-input" data-round="'+ri+'" data-court="'+ci+'" data-side="ga" value="'+sc.ga+'"></div>' +
-      '<div class="vs">vs</div>' +
-      '<div class="pair-line"><span class="pair-names">__B__</span>' +
-      '<input type="number" min="0" max="'+games+'" '+dis+' class="score-input" data-round="'+ri+'" data-court="'+ci+'" data-side="gb" value="'+sc.gb+'"></div>'
-    );
-  }
-  const res = computeMatchResult(mode, sc, games, setFormat);
-  const showTB = res.needsTiebreak;
-  const maxSet = setFormat==='short' ? 4 : 7;
-  const inp = (side, max)=> '<input type="number" min="0" max="'+max+'" '+dis+' class="score-input" data-round="'+ri+'" data-court="'+ci+'" data-side="'+side+'" value="'+(sc[side]===undefined?'':sc[side])+'">';
-  const setRow = (k)=>{
-    let h = '<div class="set-row"><span>Set '+k+'</span>' + inp('s'+k+'a', maxSet) + '<span>-</span>' + inp('s'+k+'b', maxSet) + '</div>';
-    const a = sc['s'+k+'a'], b = sc['s'+k+'b'];
-    if(setFormat && a!=='' && b!=='' && setIsTiebreak(Number(a), Number(b), setFormat)){
-      h += '<div class="set-row tb"><span>Tiebreak set '+k+' (opcional)</span>' + inp('t'+k+'a', 30) + '<span>-</span>' + inp('t'+k+'b', 30) + '</div>';
-    }
-    return h;
-  };
-  return (
-    setRow(1) + setRow(2) +
-    (showTB ?
-      '<div class="set-row tb"><span>Super TB</span>' + inp('s3a', 30) + '<span>-</span>' + inp('s3b', 30) + '</div>'
-      : '')
-  );
-}
-
-function bracketHtml(t, opts){
-  opts = opts || {};
-  const res = resolveDraw(t);
-  const R = res.rounds.length, n0 = res.rounds[0].length;
-  const showId = (id)=> id===null ? '<span class="b-tbd">Por definir</span>' : (id===0 ? '<span class="b-tbd">BYE</span>' : escapeHtml(playerName(t,id)));
-  let num = 0;
-  const numbers = res.rounds.map(round=> round.map(m=> (m.a===0||m.b===0) ? 0 : ++num));
-  let html = '<div class="bracket" style="--n0:'+n0+';">';
-  res.rounds.forEach((round, r)=>{
-    html += '<div class="b-col"><div class="b-title">'+drawRoundName(round.length)+'</div><div class="b-slots">';
-    round.forEach((m, mi)=>{
-      const sc = t.scores[r+'-'+mi];
-      const cells = (m.a>0 && m.b>0) ? drawScoreCells(t, sc) : [];
-      const canScore = m.a>0 && m.b>0 && !opts.print;
-      const rowHtml = (id, side)=>{
-        const win = m.winner!==null && m.winner===id && id>0;
-        const lose = m.winner!==null && m.winner!==id && id>0 && m.a>0 && m.b>0;
-        const sc2 = cells.map(c=>{
-          const v = side==='a' ? c.a : c.b, sup = side==='a' ? c.supA : c.supB;
-          const won = Number(c.a)!==Number(c.b) && ((side==='a') === (Number(c.a)>Number(c.b)));
-          return '<span class="b-set'+(won?' w':'')+(c.stb?' stb':'')+'">'+v+(sup!==undefined?'<sup>'+sup+'</sup>':'')+'</span>';
-        }).join('');
-        return '<div class="b-row'+(win?' win':'')+(lose?' lose':'')+'"><span class="b-name">'+showId(id)+'</span><span class="b-sc">'+sc2+'</span></div>';
-      };
-      const bye = (m.a===0 || m.b===0);
-      let foot = '';
-      if(m.error) foot = '<div class="b-foot err">'+escapeHtml(m.msg || 'Marcador inválido')+'</div>';
-      else if(canScore && !m.winner) foot = '<div class="b-foot">'+(m.needsTb ? 'Falta super tiebreak · ' : '')+'Toca para cargar el score</div>';
-      else if(canScore && m.winner) foot = '<div class="b-foot ok">Avanza: '+escapeHtml(playerName(t,m.winner))+'</div>';
-      html += '<div class="b-slot has-next'+(r>0?' has-prev':'')+' '+(mi%2===0?'top':'bot')+'">' +
-        (r>0 ? '<i class="ln-in"></i>' : '') +
-        '<div class="b-match'+(bye?' bye':'')+(canScore?' clickable':'')+'" data-r="'+r+'" data-m="'+mi+'">' +
-          '<div class="b-num">'+(numbers[r][mi] ? 'Partido '+numbers[r][mi] : (bye?'Bye':''))+'</div>' +
-          rowHtml(m.a,'a') + rowHtml(m.b,'b') + foot +
-        '</div>' +
-        '<i class="ln-out"></i>' + (r<R-1 ? '<i class="ln-v"></i>' : '') +
-        '</div>';
-    });
-    html += '</div></div>';
-  });
-  const finalM = res.rounds[R-1][0];
-  html += '<div class="b-col b-champcol"><div class="b-title">Campeón</div><div class="b-slots"><div class="b-slot has-prev"><i class="ln-in"></i><div class="b-champ">' +
-    (finalM.winner ? '&#127942; ' + escapeHtml(playerName(t,finalM.winner)) : '<span class="b-tbd">Por definir</span>') + '</div></div></div></div>';
-  html += '</div>';
-  return html;
-}
-
-function renderBracket(t, list){
-  const fmt = drawFormatOf(t);
-  list.innerHTML = '<div class="note" style="margin:0 0 8px;">Formato: '+escapeHtml(drawFormatLabel(fmt))+'. Toca un partido para cargar el score; avanza la pareja ganadora. Desliza hacia los lados para ver todo el cuadro.</div>' +
-    '<div class="bracket-wrap">' + bracketHtml(t) + '</div>';
-  list.querySelectorAll('.b-match.clickable').forEach(el=>{
-    el.addEventListener('click', ()=> openScoreModal(t, Number(el.dataset.r), Number(el.dataset.m)));
-  });
-}
-
-// Conserva la posición de la pantalla (y el scroll horizontal del cuadro) mientras se vuelve a dibujar
-function keepView(fn){
-  const y = window.scrollY;
-  const bw = document.querySelector('.bracket-wrap');
-  const sl = bw ? bw.scrollLeft : 0;
-  fn();
-  window.scrollTo(0, y);
-  const nb = document.querySelector('.bracket-wrap');
-  if(nb) nb.scrollLeft = sl;
-}
-
-function openScoreModal(t, r, mi){
-  const res0 = resolveDraw(t);
-  const m = res0.rounds[r][mi];
-  const fmt = drawFormatOf(t);
-  const key = r+'-'+mi;
-  const work = Object.assign(drawEmptyScore(fmt), t.scores[key] || {});
-  const back = document.createElement('div');
-  back.className = 'modal-back';
-  document.body.appendChild(back);
-  const nameA = escapeHtml(playerName(t,m.a)), nameB = escapeHtml(playerName(t,m.b));
-  const inp = (side, max)=> '<input type="number" inputmode="numeric" min="0" max="'+max+'" class="score-input m-in" data-side="'+side+'" value="'+(work[side]===undefined?'':work[side])+'">';
-  function body(){
-    const tmpT = {drawFormat: fmt};
-    const res = drawMatchResult(tmpT, work);
-    let inner = '';
-    if(fmt==='sets2'){
-      inner += '<div class="m-head"><span>'+nameA+'</span><span>'+nameB+'</span></div>';
-      [1,2].forEach(k=>{
-        inner += '<div class="m-row"><span class="m-lbl">Set '+k+'</span>'+inp('s'+k+'a',7)+'<span>-</span>'+inp('s'+k+'b',7)+'</div>';
-        const a = work['s'+k+'a'], b = work['s'+k+'b'];
-        if(a!=='' && b!=='' && setIsTiebreak(Number(a),Number(b),'set'))
-          inner += '<div class="m-row tb"><span class="m-lbl">Tiebreak set '+k+' (opcional)</span>'+inp('t'+k+'a',30)+'<span>-</span>'+inp('t'+k+'b',30)+'</div>';
-      });
-      if(res.needsTb) inner += '<div class="m-row tb"><span class="m-lbl">Super tiebreak a 10</span>'+inp('s3a',30)+'<span>-</span>'+inp('s3b',30)+'</div>';
-    } else {
-      inner += '<div class="m-row2"><span class="m-name">'+nameA+'</span>'+inp('a',fmt==='short'?5:(fmt==='one'?7:99))+'</div>' +
-               '<div class="m-row2"><span class="m-name">'+nameB+'</span>'+inp('b',fmt==='short'?5:(fmt==='one'?7:99))+'</div>';
-    }
-    let msg;
-    if(res.error) msg = '<span class="err">'+escapeHtml(res.msg||'Marcador inválido')+'</span>';
-    else if(res.complete) msg = '<span class="ok">Avanza: '+(res.winner==='A'?nameA:nameB)+'</span>';
-    else msg = (res.needsTb ? 'Falta el super tiebreak (1 set cada pareja)' : 'Completa el marcador');
-    return inner + '<div class="m-msg">'+msg+'</div>';
-  }
-  function draw(){
-    const act = document.activeElement;
-    const focusSide = act && act.classList && act.classList.contains('m-in') ? act.dataset.side : null;
-    back.innerHTML = '<div class="modal"><div class="m-title">'+drawRoundName(res0.rounds[r].length)+'</div>' +
-      '<div class="m-teams"><b>'+nameA+'</b> vs <b>'+nameB+'</b></div>' +
-      '<div class="m-body">'+body()+'</div>' +
-      '<div class="actions"><button type="button" class="secondary" id="mCancel">Cancelar</button>' +
-      '<button type="button" class="danger" id="mClear">Borrar</button><button type="button" id="mSave">Guardar</button></div></div>';
-    back.querySelectorAll('.m-in').forEach(i=>{
-      i.addEventListener('input', (e)=>{
-        let v = e.target.value;
-        if(v!==''){ v = Math.max(0, Math.min(Number(e.target.max), Math.round(Number(v)))); }
-        work[e.target.dataset.side] = v;
-        draw();
-      });
-    });
-    if(focusSide){ const f = back.querySelector('.m-in[data-side="'+focusSide+'"]'); if(f){ f.focus({preventScroll:true}); } }
-    back.querySelector('#mCancel').addEventListener('click', ()=> back.remove());
-    back.querySelector('#mClear').addEventListener('click', ()=>{ Object.keys(work).forEach(k=> work[k]=''); draw(); });
-    back.querySelector('#mSave').addEventListener('click', ()=>{
-      const old = resolveDraw(t);
-      t.scores[key] = Object.assign({}, work);
-      cascadeClear(t, old);
-      back.remove();
-      keepView(()=>{ saveApp(); renderAll(); });
-    });
-  }
-  back.addEventListener('click', (e)=>{ if(e.target===back) back.remove(); });
-  draw();
-  const first = back.querySelector('.m-in'); if(first) first.focus({preventScroll:true});
-}
-
-function renderCalendarioInner(){
-  const list = document.getElementById('roundsList');
-  const t = activeTournament();
-  list.innerHTML = '';
-  if(!t) return;
-  if(t.mode==='draw'){ renderBracket(t, list); return; }
-  const readOnly = false;
-  t.physRounds.forEach((round, ri)=>{
-    const div = document.createElement('div');
-    div.className='round';
-    const head = document.createElement('div');
-    head.className='round-head';
-    const activePlayers = new Set();
-    round.forEach(m=>{ if(!m) return; [...m.a, ...m.b].forEach(p=>activePlayers.add(p)); });
-    const resting = [];
-    for(let i=1;i<=t.N;i++){ if(!activePlayers.has(i)) resting.push(playerName(t,i)); }
-    head.innerHTML = '<span class="rn">Ronda '+(ri+1)+'</span><span class="rt">'+round.filter(Boolean).length+' cancha(s) en juego</span>';
-    div.appendChild(head);
-    if(resting.length>0){
-      const restDiv = document.createElement('div');
-      restDiv.className='note';
-      restDiv.style.marginBottom='6px';
-      restDiv.textContent = 'Descansan: ' + resting.join(', ');
-      div.appendChild(restDiv);
-    }
-
-    round.forEach((m, ci)=>{
-      if(!m) return;
-      const key = ri+'-'+ci;
-      const sc = t.scores[key];
-      const res = computeMatchResult(t.mode, sc, gamesOf(t), t.setFormat);
-      const st = matchStatusLabel(res);
-      const mdiv = document.createElement('div');
-      mdiv.className='match';
-      const nameA = escapeHtml(playerName(t,m.a[0])) + ' / ' + escapeHtml(playerName(t,m.a[1]));
-      const nameB = escapeHtml(playerName(t,m.b[0])) + ' / ' + escapeHtml(playerName(t,m.b[1]));
-      let inputsHtml = scoreInputsHtml(t.mode, ri, ci, sc, readOnly, gamesOf(t), t.setFormat);
-      inputsHtml = inputsHtml.replace('__A__', nameA).replace('__B__', nameB);
-      mdiv.innerHTML =
-        '<span class="court">Cancha '+(ci+1)+'</span>' +
-        ((t.groups||1)>1 ? '<span class="badge americano" style="margin-left:0;">'+groupBadgeText(m)+'</span>' : '') +
-        (m.filler? '<span class="filler">Relleno</span>':'') +
-        (m.extraOpponent? '<span class="filler" style="background:#E4EEFB;color:#1F5FA8;">Extra rival</span>':'') +
-        (t.mode==='regular' ? ('<div class="pair-line"><b>'+nameA+'</b></div><div class="vs">vs</div><div class="pair-line"><b>'+nameB+'</b></div>') : '') +
-        inputsHtml +
-        '<div class="status '+st.cls+'">'+st.text+'</div>';
-      div.appendChild(mdiv);
-    });
-    list.appendChild(div);
-  });
-
-  if(!readOnly){
-    list.querySelectorAll('.score-input').forEach(inp=>{
-      inp.addEventListener('input', (e)=>{
-        const ri = e.target.dataset.round, ci = e.target.dataset.court, side = e.target.dataset.side;
-        const key = ri+'-'+ci;
-        let v = e.target.value;
-        if(v!==''){
-          const max = Number(e.target.max);
-          v = Math.max(0, Math.min(max, Math.round(Number(v))));
-        }
-        t.scores[key][side] = v;
-        renderCalendario();
-        renderRanking();
-        saveApp();
-      });
-    });
-  }
-}
-
-// Redibuja el calendario sin mover la pantalla: conserva el scroll y el campo que se está editando
-function renderCalendario(){
-  const list = document.getElementById('roundsList');
-  const y = window.scrollY;
-  const ae = document.activeElement;
-  const focusSel = (ae && ae.classList && ae.classList.contains('score-input') && ae.dataset && ae.dataset.round!==undefined && list.contains(ae))
-    ? '[data-round="'+ae.dataset.round+'"][data-court="'+ae.dataset.court+'"][data-side="'+ae.dataset.side+'"]' : null;
-  const hadContent = list.children.length > 0;
-  const bw = list.querySelector('.bracket-wrap');
-  const sl = bw ? bw.scrollLeft : 0;
-  if(hadContent) list.style.minHeight = list.offsetHeight + 'px';
-  renderCalendarioInner();
-  list.style.minHeight = '';
-  if(hadContent){
-    window.scrollTo(0, y);
-    const nb = list.querySelector('.bracket-wrap');
-    if(nb) nb.scrollLeft = sl;
-  }
-  if(focusSel){
-    const f = list.querySelector(focusSel);
-    if(f){ try{ f.focus({preventScroll:true}); }catch(e){ f.focus(); } }
-  }
-}
-
-function rankTableHtml(rows, heading, showGroup){
-  let html = '<div class="card">';
-  if(heading) html += '<h2>'+escapeHtml(heading)+'</h2>';
-  else html += '<h2>Clasificación individual</h2>';
-  html +=
-    '<table class="rank"><thead><tr><th>#</th><th>'+(rows[0]&&rows[0].isPair?'Pareja':'Jugador')+'</th>' + (showGroup?'<th>Gr.</th>':'') + '<th style="text-align:right">PJ</th>' +
-    '<th style="text-align:right">GF</th><th style="text-align:right">GC</th><th style="text-align:right">Dif</th>' +
-    '<th style="text-align:right">GF/GC</th></tr></thead><tbody>';
-  rows.forEach((r, idx)=>{
-    const posClass = idx===0?'pos p1':(idx===1?'pos p2':(idx===2?'pos p3':'pos'));
-    html +=
-      '<tr><td><span class="'+posClass+'">'+(idx+1)+'</span></td>' +
-      '<td>'+escapeHtml(r.name)+'</td>' + (showGroup?'<td>'+escapeHtml(r.group||'')+'</td>':'') +
-      '<td class="num">'+r.pj+'</td>' +
-      '<td class="num">'+r.gf+'</td>' +
-      '<td class="num">'+r.gc+'</td>' +
-      '<td class="num">'+(r.diff>0?'+':'')+r.diff+'</td>' +
-      '<td class="num">'+r.ratio.toFixed(2)+'</td></tr>';
-  });
-  html += '</tbody></table>' +
-    '<div class="note" style="margin-top:8px;">Ordenado por relación GF/GC (games ganados ÷ games perdidos). PJ = partidos jugados.</div></div>';
-  return html;
-}
-
-function drawRankingHtml(t){
-  const {rows} = drawStats(t);
-  const champ = rows.find(r=>r.champion);
-  let html = '<div class="card"><h2>Resultado final del draw</h2>';
-  html += champ ? '<div style="font-size:18px;margin-bottom:8px;">&#127942; Campeón: <b>'+escapeHtml(champ.name)+'</b></div>'
-                : '<div class="note" style="margin-bottom:8px;">El campeón se define al cargar el score de la final.</div>';
-  html += '<table class="rank"><thead><tr><th>#</th><th>Pareja</th><th>Fase</th><th style="text-align:right">PJ</th>' +
-    '<th style="text-align:right">PF</th><th style="text-align:right">PC</th></tr></thead><tbody>';
-  rows.forEach((r, idx)=>{
-    const posClass = idx===0?'pos p1':(idx===1?'pos p2':(idx===2?'pos p3':'pos'));
-    html += '<tr><td><span class="'+posClass+'">'+(idx+1)+'</span></td><td>'+escapeHtml(r.name)+'</td><td>'+r.label+'</td>' +
-      '<td class="num">'+r.pj+'</td><td class="num">'+r.pf+'</td><td class="num">'+r.pc+'</td></tr>';
-  });
-  html += '</tbody></table><div class="note" style="margin-top:8px;">Ordenado por fase alcanzada. PJ = partidos jugados (sin contar byes), PF/PC = score a favor y en contra.</div></div>';
-  return html;
-}
-
-function renderRanking(){
-  const t = activeTournament();
-  const container = document.getElementById('rankingContainer');
-  container.innerHTML = '';
-  if(!t) return;
-  if(t.mode==='draw'){ container.innerHTML = drawRankingHtml(t); return; }
-  const numGroups = t.groups || 1;
-  if(numGroups<=1){
-    container.innerHTML = rankTableHtml(computeRanking(t));
-  } else {
-    let html = rankTableHtml(computeRanking(t), 'Ranking general (todos los grupos)', true);
-    for(let gi=0; gi<numGroups; gi++){
-      html += rankTableHtml(computeRanking(t, gi), 'Grupo ' + String.fromCharCode(65+gi));
-    }
-    container.innerHTML = html;
-  }
-}
-
-function renderAll(){
-  renderTournamentSelector();
-  renderTournamentList();
-  renderNewFormatSummary();
-  renderPlayersGrid();
-  renderMetrics();
-  renderCalendario();
-  renderRanking();
-  renderQueries();
-}
-
-
-/* ============ Consultas (pendientes y resultados por jugador / pareja) ============ */
-function pairKeyOf(arr){ return arr.slice().sort((x,y)=>x-y).join('-'); }
-function pairNameOf(t, arr){ return arr.map(i=>playerName(t,i)).join(' / '); }
-
-// Lista unificada de partidos del torneo activo, con su resultado
-function collectMatches(t){
-  const out = [];
-  if(t.mode==='draw'){
-    const res = resolveDraw(t);
-    res.rounds.forEach((round, r)=>{
-      round.forEach((m, mi)=>{
-        if(!(m.a>0 && m.b>0)) return;
-        const sc = t.scores[r+'-'+mi];
-        out.push({roundLabel: drawRoundName(round.length), roundIdx: r, court: null, groupText:'', tag:'',
-          a:[m.a], b:[m.b], complete: m.winner!==null, winner: m.winner===null ? null : (m.winner===m.a?'A':'B'),
-          gamesA: m.gamesA, gamesB: m.gamesB, cells: m.winner!==null ? drawScoreCells(t, sc) : []});
-      });
-    });
-    return out;
-  }
-  t.physRounds.forEach((round, ri)=>{
-    round.forEach((m, ci)=>{
-      if(!m) return;
-      const sc = t.scores[ri+'-'+ci];
-      const res = computeMatchResult(t.mode, sc, gamesOf(t), t.setFormat);
-      let cells = [];
-      if(res.complete){
-        cells = t.mode==='americano' ? [{a:sc.ga, b:sc.gb}] : setsFromScore(sc, t.setFormat || 'set');
-      }
-      out.push({roundLabel:'Ronda '+(ri+1), roundIdx:ri, court:ci+1,
-        groupText: (t.groups||1)>1 ? groupBadgeText(m) : '',
-        tag: m.filler ? 'Relleno' : (m.extraOpponent ? 'Extra rival' : ''),
-        a:m.a, b:m.b, complete:res.complete, winner: res.complete ? (res.winner||null) : null,
-        gamesA:res.gamesA, gamesB:res.gamesB, cells});
-    });
-  });
-  return out;
-}
-function cellsText(cells, side){
-  return cells.map(c=>{
-    const flip = side==='B';
-    const x = flip ? c.b : c.a, y = flip ? c.a : c.b;
-    const supX = flip ? c.supB : c.supA, supY = flip ? c.supA : c.supB;
-    return (c.stb?'[':'') + x + (supX!==undefined?'('+supX+')':'') + '-' + y + (supY!==undefined?'('+supY+')':'') + (c.stb?']':'');
-  }).join(' ');
-}
-function queryEntities(t, scope){
-  if(t.mode==='draw'){
-    const L = []; for(let i=1;i<=t.draw.pairs;i++) L.push({val:String(i), name:playerName(t,i), ids:[i]});
-    return scope==='par' ? L : [];
-  }
-  if(scope==='jug'){
-    const L = []; for(let i=1;i<=t.N;i++) L.push({val:String(i), name:playerName(t,i), ids:[i]});
-    return L;
-  }
-  const seen = new Map();
-  collectMatches(t).forEach(m=>[m.a,m.b].forEach(p=>{ const k=pairKeyOf(p); if(!seen.has(k)) seen.set(k,{val:k, name:pairNameOf(t,p), ids:p.slice().sort((x,y)=>x-y)}); }));
-  return Array.from(seen.values()).sort((x,y)=>x.name.localeCompare(y.name,'es'));
-}
-const QUERY_LABELS = {'pend-jug':'Partidos pendientes por jugador','pend-par':'Partidos pendientes por pareja','res-jug':'Resultados por jugador','res-par':'Resultados por pareja'};
-
-function buildQuery(t, type, entVal){
-  const pending = type.startsWith('pend'), scope = type.endsWith('jug') ? 'jug' : 'par';
-  const matches = collectMatches(t);
-  let ents = queryEntities(t, scope);
-  if(entVal && entVal!=='all') ents = ents.filter(e=>e.val===entVal);
-  const sections = [];
-  ents.forEach(e=>{
-    const rows = [];
-    let pj=0, pg=0, pp=0, pe=0, gf=0, gc=0;
-    matches.forEach(m=>{
-      let side = null;
-      if(scope==='jug'){ if(m.a.includes(e.ids[0])) side='A'; else if(m.b.includes(e.ids[0])) side='B'; }
-      else { const k = e.val; if(pairKeyOf(m.a)===k) side='A'; else if(pairKeyOf(m.b)===k) side='B'; }
-      if(!side) return;
-      const mine = side==='A' ? m.a : m.b, rival = side==='A' ? m.b : m.a;
-      const partner = scope==='jug' ? mine.filter(i=>i!==e.ids[0]) : [];
-      const rivalTxt = escapeHtml(pairNameOf(t, rival));
-      const withTxt = partner.length ? ('con <b>'+escapeHtml(pairNameOf(t,partner))+'</b> ') : '';
-      const where = m.court ? ('Cancha '+m.court) : '';
-      const extra = [m.groupText, m.tag].filter(Boolean).join(' · ');
-      if(pending){
-        if(m.complete) return;
-        rows.push([escapeHtml(m.roundLabel), escapeHtml(where), escapeHtml(extra), withTxt+'vs <b>'+rivalTxt+'</b>']);
-      } else {
-        if(!m.complete) return;
-        pj++;
-        const mineG = side==='A' ? m.gamesA : m.gamesB, rivG = side==='A' ? m.gamesB : m.gamesA;
-        gf += mineG; gc += rivG;
-        let outcome;
-        if(m.winner===null){ pe++; outcome = '<span>Empate</span>'; }
-        else if(m.winner===side){ pg++; outcome = '<span class="qwin">Ganó</span>'; }
-        else { pp++; outcome = '<span class="qlose">Perdió</span>'; }
-        rows.push([escapeHtml(m.roundLabel), escapeHtml(extra), withTxt+'vs <b>'+rivalTxt+'</b>', escapeHtml(cellsText(m.cells, side)), outcome]);
-      }
-    });
-    const headers = pending ? ['Ronda','Cancha','Grupo','Partido'] : ['Ronda','Grupo','Partido','Score','Resultado'];
-    const summary = pending
-      ? (rows.length + (rows.length===1?' partido pendiente':' partidos pendientes'))
-      : (pj + ' jugado' + (pj===1?'':'s') + ' · ' + pg + ' ganado' + (pg===1?'':'s') + ' · ' + pp + ' perdido' + (pp===1?'':'s') +
-         (pe ? ' · '+pe+' empate'+(pe===1?'':'s') : '') + ' · games a favor ' + gf + ' / en contra ' + gc);
-    sections.push({heading:e.name, summary, headers, rows, empty: pending ? 'Sin partidos pendientes.' : 'Todavía no hay resultados cargados.'});
-  });
-  return {title: QUERY_LABELS[type], sections};
-}
-function queryToHtml(q, forPrint){
-  if(q.sections.length===0) return '<div class="note">No hay datos para esta consulta.</div>';
-  return q.sections.map(sec=>{
-    const table = sec.rows.length===0 ? '<div class="note" style="margin-bottom:6px;">'+sec.empty+'</div>' :
-      '<table class="'+(forPrint?'':'qt')+'"><thead><tr>'+sec.headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>' +
-      sec.rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('') + '</tbody></table>';
-    const head = forPrint ? '<h3 style="margin:16px 0 2px;">'+escapeHtml(sec.heading)+'</h3><div class="pr-meta" style="margin-bottom:6px;">'+sec.summary+'</div>'
-                          : '<h2>'+escapeHtml(sec.heading)+'</h2><div class="qsum">'+sec.summary+'</div>';
-    return forPrint ? (head+table) : ('<div class="card">'+head+table+'</div>');
-  }).join('');
-}
-const qState = {type:'pend-jug', ent:'all'};
-function renderQueries(){
-  const t = activeTournament();
-  const box = document.getElementById('queryResult');
-  const typeSel = document.getElementById('qType'), entSel = document.getElementById('qEntity');
-  if(!box) return;
-  if(!t){ box.innerHTML = '<div class="note">Crea o selecciona un torneo para hacer consultas.</div>'; entSel.innerHTML=''; return; }
-  // en el draw solo hay parejas
-  [...typeSel.options].forEach(o=>{ o.hidden = (t.mode==='draw' && o.value.endsWith('jug')); o.disabled = o.hidden; });
-  if(t.mode==='draw' && qState.type.endsWith('jug')) qState.type = qState.type.replace('jug','par');
-  typeSel.value = qState.type;
-  const scope = qState.type.endsWith('jug') ? 'jug' : 'par';
-  document.getElementById('qEntLabel').textContent = scope==='jug' ? 'Jugador' : 'Pareja';
-  const ents = queryEntities(t, scope);
-  entSel.innerHTML = '<option value="all">' + (scope==='jug' ? 'Todos los jugadores' : 'Todas las parejas') + '</option>' +
-    ents.map(e=>'<option value="'+e.val+'">'+escapeHtml(e.name)+'</option>').join('');
-  if(qState.ent!=='all' && !ents.some(e=>e.val===qState.ent)) qState.ent = 'all';
-  entSel.value = qState.ent;
-  box.innerHTML = queryToHtml(buildQuery(t, qState.type, qState.ent), false);
-}
-
-/* ============ Eventos: tabs, selector de torneo, login ============ */
-document.querySelectorAll('.tab').forEach(t=>{
-  t.addEventListener('click', ()=>{
-    if(t.classList.contains('hidden')) return;
-    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-    t.classList.add('active');
-    if(t.dataset.tab==='consultas') renderQueries();
-    ['config','calendario','ranking','consultas','sync'].forEach(id=>{
-      document.getElementById('tab-'+id).classList.toggle('hidden', id!==t.dataset.tab);
-    });
-  });
-});
-
-document.getElementById('qType').addEventListener('change', (e)=>{ qState.type = e.target.value; qState.ent = 'all'; renderQueries(); });
-document.getElementById('qEntity').addEventListener('change', (e)=>{ qState.ent = e.target.value; renderQueries(); });
-document.getElementById('btnPdfQuery').addEventListener('click', ()=>{
-  const t = activeTournament();
-  if(!t) return;
-  const q = buildQuery(t, qState.type, qState.ent);
-  openPrintWindow(q.title, '<h1>' + escapeHtml(q.title) + ' — ' + escapeHtml(t.name) + '</h1><div class="pr-meta">' +
-    escapeHtml(modeLabel(t, true)) + ' &middot; generado el ' + new Date().toLocaleString() + '</div>' + queryToHtml(q, true));
-});
-
-document.getElementById('tournamentSelector').addEventListener('change', (e)=>{
-  switchTournament(e.target.value);
-});
-
-document.getElementById('newPlayerCount').addEventListener('change', renderNewFormatSummary);
-document.getElementById('newCourtCount').addEventListener('change', renderNewFormatSummary);
-document.getElementById('newMode').addEventListener('change', renderNewFormatSummary);
-document.getElementById('newGroups').addEventListener('change', renderNewFormatSummary);
-document.getElementById('newGames').addEventListener('change', renderNewFormatSummary);
-document.getElementById('newSetFormat').addEventListener('change', renderNewFormatSummary);
-document.getElementById('newInscription').addEventListener('change', renderNewFormatSummary);
-document.getElementById('newDrawFormat').addEventListener('change', renderNewFormatSummary);
-
-document.getElementById('btnCreateTournament').addEventListener('click', ()=>{
-  const name = document.getElementById('newTournamentName').value.trim() || ('Torneo ' + (app.order.length+1));
-  const mode = document.getElementById('newMode').value;
-  const N = Number(document.getElementById('newPlayerCount').value);
-  const courts = Number(document.getElementById('newCourtCount').value);
-  const groups = (mode !== 'draw') ? Number(document.getElementById('newGroups').value) : 1;
-  const games = Number(document.getElementById('newGames').value);
-  const setFormat = (mode === 'draw') ? document.getElementById('newDrawFormat').value : document.getElementById('newSetFormat').value;
-  const inscription = document.getElementById('newInscription').value;
-  const result = createTournament(name, mode, N, courts, groups, games, setFormat, inscription);
-  const statusEl = document.getElementById('createStatus');
-  if(!result.ok){
-    statusEl.textContent = result.msg;
-    return;
-  }
-  statusEl.textContent = '';
-  document.getElementById('newTournamentName').value = '';
-  renderAll();
-  document.querySelector('.tab[data-tab="calendario"]').click();
-});
-
-document.getElementById('btnResetScores').addEventListener('click', ()=>{
-  const t = activeTournament();
-  if(!t) return;
-  if(!confirm('Esto borra todos los resultados cargados de "' + t.name + '" (mantiene jugadores y calendario). ¿Continuar?')) return;
-  Object.keys(t.scores).forEach(key=>{ t.scores[key] = emptyScore(t.mode); });
-  saveApp();
-  renderAll();
-});
-
-/* ============ Sincronizar (código manual, sin servidor) ============ */
-function encodeState(obj){
-  return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
-}
-function decodeState(code){
-  return JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-}
-function isValidTournament(obj){
-  return obj && typeof obj.N === 'number' && typeof obj.courts === 'number' &&
-         obj.players && obj.physRounds && obj.scores && (obj.mode==='americano' || obj.mode==='regular' || (obj.mode==='draw' && obj.draw && Array.isArray(obj.draw.slots)));
-}
-
-document.getElementById('btnExport').addEventListener('click', ()=>{
-  const t = activeTournament();
-  if(!t){ document.getElementById('exportStatus').textContent = 'No hay torneo activo para exportar.'; return; }
-  const code = encodeState(t);
-  const box = document.getElementById('exportBox');
-  box.value = code;
-  box.classList.remove('hidden');
-  document.getElementById('exportActions').classList.remove('hidden');
-  document.getElementById('exportStatus').textContent = 'Código generado (' + code.length + ' caracteres) para "' + t.name + '". Cópialo y compártelo.';
-});
-
-document.getElementById('btnCopyExport').addEventListener('click', async ()=>{
-  const box = document.getElementById('exportBox');
-  box.select();
-  box.setSelectionRange(0, box.value.length);
-  let copied = false;
-  try{
-    await navigator.clipboard.writeText(box.value);
-    copied = true;
-  }catch(e){
-    try{ copied = document.execCommand('copy'); }catch(e2){}
-  }
-  document.getElementById('exportStatus').textContent = copied
-    ? 'Copiado al portapapeles. Ya puedes pegarlo en WhatsApp u otro chat.'
-    : 'No se pudo copiar automático: el texto ya está seleccionado, usa copiar manual (mantén presionado > Copiar).';
-});
-
-document.getElementById('btnImport').addEventListener('click', ()=>{
-  const raw = document.getElementById('importBox').value;
-  const statusEl = document.getElementById('importStatus');
-  if(!raw.trim()){ statusEl.textContent = 'Pega primero el código recibido.'; return; }
-  let parsed;
-  try{ parsed = decodeState(raw); }
-  catch(e){ statusEl.textContent = 'El código no es válido o está incompleto.'; return; }
-  if(!isValidTournament(parsed)){ statusEl.textContent = 'El código no corresponde a un torneo válido.'; return; }
-
-  const existingIdx = app.order.findIndex(id => app.tournaments[id].name === parsed.name);
-  if(existingIdx>=0){
-    if(!confirm('Ya tienes un torneo llamado "' + parsed.name + '". ¿Reemplazarlo con los datos recibidos?')) return;
-    const oldId = app.order[existingIdx];
-    parsed.id = oldId;
-    app.tournaments[oldId] = parsed;
-    app.activeId = oldId;
-  } else {
-    if(app.order.length >= MAX_TOURNAMENTS){
-      statusEl.textContent = 'Ya tienes ' + MAX_TOURNAMENTS + ' torneos guardados. Borra uno antes de importar.';
-      return;
-    }
-    if(!parsed.id || app.tournaments[parsed.id]) parsed.id = 't' + Date.now() + Math.floor(Math.random()*1000);
-    app.tournaments[parsed.id] = parsed;
-    app.order.push(parsed.id);
-    app.activeId = parsed.id;
-  }
-  saveApp();
-  renderAll();
-  statusEl.textContent = 'Torneo importado correctamente.';
-  document.getElementById('importBox').value = '';
-});
-
-/* ============ Generar PDF (diálogo de impresión nativo, sin librerías, offline) ============ */
-const PRINT_STYLES = `
-  body{font-family:Arial,Helvetica,sans-serif;color:#20232A;padding:22px;}
-  h1{font-size:23px;color:#1F2937;margin:0 0 4px;}
-  .pr-meta{font-size:14px;color:#6B7280;margin-bottom:16px;}
-  .pr-round{margin-bottom:12px;page-break-inside:avoid;}
-  .pr-round h3{font-size:15px;color:#1F2937;background:#F5F4EF;padding:5px 8px;border-radius:4px;margin:0 0 6px;}
-  .pr-resting{font-size:12px;color:#6B7280;margin-bottom:4px;}
-  .pr-match{font-size:14px;padding:5px 2px;border-bottom:1px dashed #E4E2D8;}
-  .pr-court{font-size:11.5px;font-weight:bold;color:#B8960B;margin-right:6px;}
-  .pr-filler{font-size:11.5px;color:#D85A30;}
-  .pr-score{float:right;font-weight:bold;}
-  table{width:100%;border-collapse:collapse;font-size:14px;}
-  th,td{border:1px solid #E4E2D8;padding:6px 8px;text-align:left;}
-  th{background:#1F2937;color:#fff;font-size:12.5px;}
-  td.num, th.num{text-align:right;}
-  tr:nth-child(even) td{background:#FAFAF7;}
-  @page{margin:16mm;}
-`;
-
-function openPrintWindow(title, bodyHtml, extraCss){
-  const w = window.open('', '_blank');
-  if(!w){
-    alert('El navegador bloqueó la ventana de impresión. Habilita ventanas emergentes para este sitio e inténtalo de nuevo.');
-    return;
-  }
-  w.document.write(
-    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title>' +
-    '<style>' + PRINT_STYLES + (extraCss||'') + '</style></head><body>' + bodyHtml + '</body></html>'
-  );
-  w.document.close();
-  setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} }, 250);
-}
-
-function scoreTextForPdf(mode, sc, res){
-  if(mode === 'americano'){
-    return res.complete ? (sc.ga + ' - ' + sc.gb) : '___ - ___';
-  }
-  const tbTxt = (k)=> (sc['t'+k+'a'] && sc['t'+k+'b'] && sc['t'+k+'a']!=='' && sc['t'+k+'b']!=='') ? ('('+sc['t'+k+'a']+'-'+sc['t'+k+'b']+')') : '';
-  const s1 = (sc.s1a!=='' && sc.s1b!=='') ? (sc.s1a+'-'+sc.s1b+tbTxt('1')) : '__-__';
-  const s2 = (sc.s2a!=='' && sc.s2b!=='') ? (sc.s2a+'-'+sc.s2b+tbTxt('2')) : '__-__';
-  let out = s1 + ' / ' + s2;
-  if(res.needsTiebreak){
-    const s3 = (sc.s3a!=='' && sc.s3b!=='') ? (sc.s3a+'-'+sc.s3b) : '__-__';
-    out += ' / TB ' + s3;
-  }
-  return out;
-}
-
-document.getElementById('btnPdfSchedule').addEventListener('click', ()=>{
-  const t = activeTournament();
-  if(!t) return;
-  if(t.mode==='draw'){
-    const R = Math.log2(t.draw.size);              // columnas = rondas + campeón
-    const cols = R + 1, width = cols*280, height = (t.draw.size/2)*150 + 60;
-    const zoom = Math.min(1, 1000/width, 640/height);
-    openPrintWindow('Cuadro del Draw',
-      '<h1>Cuadro del Draw — ' + escapeHtml(t.name) + '</h1><div class="pr-meta">Eliminación directa &middot; ' +
-      t.draw.pairs + ' parejas &middot; cuadro de ' + t.draw.size + ' &middot; ' + (t.draw.size-t.draw.pairs) + ' bye(s) &middot; ' +
-      escapeHtml(drawFormatLabel(drawFormatOf(t))) + '</div><div style="zoom:' + zoom.toFixed(3) + ';">' + bracketHtml(t, {print:true}) + '</div>',
-      BRACKET_CSS + ' @page{size:landscape;margin:10mm;} .bracket-wrap{overflow:visible;}');
-    return;
-  }
-  let roundsHtml = '';
-  t.physRounds.forEach((round, ri)=>{
-    const activePlayers = new Set();
-    round.forEach(m=>{ if(!m) return; [...m.a, ...m.b].forEach(p=>activePlayers.add(p)); });
-    const resting = [];
-    for(let i=1;i<=t.N;i++){ if(!activePlayers.has(i)) resting.push(escapeHtml(playerName(t,i))); }
-    roundsHtml += '<div class="pr-round"><h3>Ronda ' + (ri+1) + '</h3>';
-    if(resting.length>0){
-      roundsHtml += '<div class="pr-resting">Descansan: ' + resting.join(', ') + '</div>';
-    }
-    round.forEach((m, ci)=>{
-      if(!m) return;
-      const sc = t.scores[ri+'-'+ci];
-      const res = computeMatchResult(t.mode, sc, gamesOf(t), t.setFormat);
-      const scoreText = scoreTextForPdf(t.mode, sc, res);
-      roundsHtml +=
-        '<div class="pr-match"><span class="pr-court">Cancha ' + (ci+1) + '</span>' +
-        ((t.groups||1)>1 ? '<span class="pr-court" style="color:#1F5FA8;">' + groupBadgeText(m) + '</span>' : '') +
-        (m.filler ? '<span class="pr-filler">(Relleno)</span>' : '') +
-        (m.extraOpponent ? '<span class="pr-filler" style="color:#1F5FA8;">(Extra rival)</span>' : '') +
-        '<span class="pr-score">' + scoreText + '</span><br>' +
-        '<b>' + escapeHtml(playerName(t,m.a[0])) + ' / ' + escapeHtml(playerName(t,m.a[1])) + '</b> vs ' +
-        '<b>' + escapeHtml(playerName(t,m.b[0])) + ' / ' + escapeHtml(playerName(t,m.b[1])) + '</b></div>';
-    });
-    roundsHtml += '</div>';
-  });
-
-  const body =
-    '<h1>Calendario de Partidos — ' + escapeHtml(t.name) + '</h1>' +
-    '<div class="pr-meta">' + (t.mode==='regular'?'Regular':'Americano') + ' &middot; ' + t.N + ' jugadores &middot; ' + t.courts + ' cancha(s) &middot; ' +
-    t.totalMatches + ' partidos &middot; ' + t.physRounds.length + ' rondas' +
-    (t.fillerCount>0 ? ' &middot; ' + t.fillerCount + ' partido(s) de relleno' : '') +
-    '</div>' + roundsHtml;
-
-  openPrintWindow('Calendario de Partidos', body);
-});
-
-document.getElementById('btnPdfRanking').addEventListener('click', ()=>{
-  const t = activeTournament();
-  if(!t) return;
-  if(t.mode==='draw'){
-    const {rows} = drawStats(t);
-    const trs = rows.map((r, idx)=>'<tr><td>'+(idx+1)+'</td><td>'+escapeHtml(r.name)+'</td><td>'+r.label+'</td><td class="num">'+r.pj+'</td><td class="num">'+r.pf+'</td><td class="num">'+r.pc+'</td></tr>').join('');
-    openPrintWindow('Resultado del Draw',
-      '<h1>Resultado final del Draw — ' + escapeHtml(t.name) + '</h1><div class="pr-meta">' + t.draw.pairs + ' parejas &middot; generado el ' + new Date().toLocaleString() + '</div>' +
-      '<table><thead><tr><th>#</th><th>Pareja</th><th>Fase</th><th class="num">PJ</th><th class="num">PF</th><th class="num">PC</th></tr></thead><tbody>' + trs + '</tbody></table>');
-    return;
-  }
-  const numGroups = t.groups || 1;
-  const buildTable = (rows, showGroup)=>{
-    const trs = rows.map((r, idx)=>
-      '<tr><td>' + (idx+1) + '</td><td>' + escapeHtml(r.name) + '</td>' + (showGroup ? '<td>' + escapeHtml(r.group||'') + '</td>' : '') +
-      '<td class="num">' + r.pj + '</td><td class="num">' + r.gf + '</td><td class="num">' + r.gc + '</td>' +
-      '<td class="num">' + (r.diff>0?'+':'') + r.diff + '</td><td class="num">' + r.ratio.toFixed(2) + '</td></tr>'
-    ).join('');
-    return '<table><thead><tr><th>#</th><th>' + (rows[0]&&rows[0].isPair?'Pareja':'Jugador') + '</th>' + (showGroup ? '<th>Gr.</th>' : '') + '<th class="num">PJ</th><th class="num">GF</th>' +
-      '<th class="num">GC</th><th class="num">Dif</th><th class="num">GF/GC</th></tr></thead>' +
-      '<tbody>' + trs + '</tbody></table>';
-  };
-
-  let tables = '';
-  if(numGroups<=1){
-    tables = buildTable(computeRanking(t));
-  } else {
-    tables += '<h3 style="margin-top:6px;">Ranking general (todos los grupos)</h3>' + buildTable(computeRanking(t), true);
-    for(let gi=0; gi<numGroups; gi++){
-      tables += '<h3 style="margin-top:18px;">Grupo ' + String.fromCharCode(65+gi) + '</h3>' + buildTable(computeRanking(t, gi));
-    }
-  }
-
-  const body =
-    '<h1>Ranking Individual — ' + escapeHtml(t.name) + '</h1>' +
-    '<div class="pr-meta">' + (t.mode==='regular'?'Regular':'Americano') + ' &middot; ' + t.N + ' jugadores' +
-    (t.mode==='americano' ? ' &middot; ' + gamesOf(t) + ' games por partido' : '') + (numGroups>1 ? ' &middot; ' + numGroups + ' grupos' : '') +
-    ' &middot; generado el ' + new Date().toLocaleString() + '</div>' +
-    tables +
-    '<div class="pr-meta" style="margin-top:10px;">GF/GC = games ganados &divide; games perdidos. PJ = partidos jugados.</div>';
-
-  openPrintWindow('Ranking Individual', body);
-});
-
-/* ============ Inicio ============ */
-(function init(){
-  app = loadApp();
-  renderAll();
-})();
-
-if('serviceWorker' in navigator && (location.protocol==='https:' || location.protocol==='http:')){
-  window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
-  });
-}
-</script>
+<!-- Modo TV (Pantalla completa para clubes) -->
+<div id="tvOverlay" class="tv-overlay hidden"></div>
+
+<!-- Modal genérico -->
+<div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<!-- Toasts -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Contenedor exclusivo de impresión @media print -->
+<div id="printRoot"></div>
+
+<script src="js/scheduler.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/ranking.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/store.js"></script>
+<script src="js/share.js"></script>
+<script src="js/print.js"></script>
+<script src="js/ui.js"></script>
 </body>
 </html>
