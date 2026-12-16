@@ -6,6 +6,8 @@
   const Ranking = window.PadelRanking;
   const Draw = window.PadelDraw;
   const Store = window.PadelStore;
+  const Query = window.PadelQuery;
+  const QR = window.PadelQR;
   const Share = window.PadelShare;
   const Print = window.PadelPrint;
 
@@ -14,7 +16,16 @@
   let showArchived = false;
   let roundFilter = 'all'; // 'all' | 'current' | 'pending' | 'done'
   let playerFilter = '';   // '' | playerId string
+  let queryCompetitorId = '';
+  let querySearchText = '';
+  let querySection = 'all'; // 'all' | 'pending' | 'done'
   let tvModeOpen = false;
+  let readOnlyMode = false;
+  let viewerTournament = null;
+  let viewerSharedAt = null;
+  let viewerLiveSource = null; // { endpointUrl, roomId } | null
+  let viewerPollTimer = null;
+  let liveAutoPushTimer = null;
   let saveDebounceTimer = null;
   let nameDebounceTimer = null;
 
@@ -44,9 +55,21 @@
     }, 3200);
   }
 
+  function scheduleLiveAutoPush() {
+    if (readOnlyMode) return;
+    const t = activeTournament();
+    if (!t || !t.liveSyncEnabled || !prefs.liveSyncUrl) return;
+    clearTimeout(liveAutoPushTimer);
+    liveAutoPushTimer = setTimeout(() => {
+      Share.pushLiveSnapshot(prefs.liveSyncUrl, t.id, t).catch(() => {});
+    }, 900);
+  }
+
   function persistApp() {
+    if (readOnlyMode) return;
     const res = Store.saveApp(app);
     if (!res.ok) showToast(res.msg, 'err');
+    scheduleLiveAutoPush();
   }
 
   function scheduleSave() {
@@ -207,13 +230,20 @@
     ov.innerHTML =
       '<div class="tv-header">' +
         '<div><h1>🎾 ' + escapeHtml(t.name) + '</h1><div class="tv-meta">' + modeLabel(t, true) + ' · ' + prog.done + '/' + prog.total + ' partidos completados (' + prog.pct + '%)</div></div>' +
-        '<button type="button" class="accent" id="btnCloseTv">✕ Salir de Modo TV</button>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          (!readOnlyMode ? '<button type="button" class="secondary" id="btnTvQr">📱 QR en vivo</button>' : '') +
+          '<button type="button" class="accent" id="btnCloseTv">✕ Salir de Modo TV</button>' +
+        '</div>' +
       '</div>' +
       '<div class="tv-grid">' +
         '<div class="tv-panel">' + leftHtml + '</div>' +
         '<div class="tv-panel">' + rightHtml + '</div>' +
       '</div>';
 
+    const tvQrBtn = ov.querySelector('#btnTvQr');
+    if (tvQrBtn) {
+      tvQrBtn.addEventListener('click', () => openShareLiveModal());
+    }
     ov.querySelector('#btnCloseTv').addEventListener('click', () => {
       tvModeOpen = false;
       ov.classList.add('hidden');
@@ -299,8 +329,124 @@
 
   /* ============ Estado activo y helpers ============ */
   function activeTournament() {
+    if (readOnlyMode) return viewerTournament;
     if (!app || !app.activeId) return null;
     return app.tournaments[app.activeId] || null;
+  }
+
+  function activateTab(tabName) {
+    const allowed = readOnlyMode ? ['calendario', 'consulta', 'ranking'] : ['config', 'calendario', 'consulta', 'ranking', 'sync'];
+    const target = allowed.includes(tabName) ? tabName : allowed[0];
+    document.querySelectorAll('.tab').forEach((x) => {
+      x.classList.toggle('active', x.dataset.tab === target);
+    });
+    ['config', 'calendario', 'consulta', 'ranking', 'sync'].forEach((id) => {
+      const el = document.getElementById('tab-' + id);
+      if (el) el.classList.toggle('hidden', id !== target);
+    });
+  }
+
+  function formatSharedTimestamp(ts) {
+    if (!ts) return '';
+    try {
+      const d = new Date(ts);
+      return 'Actualizado: ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' + d.toLocaleDateString();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function applyReadOnlyUi() {
+    document.body.classList.toggle('read-only-mode', readOnlyMode);
+    document.getElementById('viewerBanner').classList.toggle('hidden', !readOnlyMode);
+    document.getElementById('tselWrap').classList.toggle('hidden', readOnlyMode);
+    document.getElementById('timerCard').classList.toggle('hidden', readOnlyMode);
+    document.getElementById('btnShareLive').classList.toggle('hidden', readOnlyMode);
+    document.getElementById('btnLiveFromCal').classList.toggle('hidden', readOnlyMode);
+    document.getElementById('btnLiveFromRank').classList.toggle('hidden', readOnlyMode);
+
+    document.querySelectorAll('.tab').forEach((tab) => {
+      const hideTab = readOnlyMode && (tab.dataset.tab === 'config' || tab.dataset.tab === 'sync');
+      tab.classList.toggle('hidden', hideTab);
+    });
+
+    if (readOnlyMode && viewerTournament) {
+      const badge = document.getElementById('viewerModeBadge');
+      const isLive = !!viewerLiveSource;
+      badge.textContent = isLive ? '📡 EN VIVO · SOLO LECTURA' : '👁️ SOLO LECTURA';
+      badge.classList.toggle('live', isLive);
+      document.getElementById('viewerTournamentTitle').textContent = viewerTournament.name;
+      document.getElementById('viewerUpdatedLabel').textContent = formatSharedTimestamp(viewerSharedAt);
+      document.getElementById('viewerSubtitle').textContent = isLive
+        ? 'Se actualiza automáticamente cada 15 segundos. No requiere permisos de edición.'
+        : 'Vista pública del calendario, consulta por jugador/pareja y ranking (sin permisos de modificación).';
+      document.getElementById('btnViewerRefresh').classList.toggle('hidden', !isLive);
+      const activeTabEl = document.querySelector('.tab.active');
+      if (!activeTabEl || activeTabEl.dataset.tab === 'config' || activeTabEl.dataset.tab === 'sync') {
+        activateTab('calendario');
+      }
+    }
+  }
+
+  function stopViewerPolling() {
+    if (viewerPollTimer) {
+      clearInterval(viewerPollTimer);
+      viewerPollTimer = null;
+    }
+  }
+
+  async function refreshLiveViewer(silent) {
+    if (!viewerLiveSource) return;
+    try {
+      const data = await Share.fetchLiveSnapshot(viewerLiveSource.endpointUrl, viewerLiveSource.roomId);
+      if (!Share.isValidTournament(data.tournament)) return;
+      viewerTournament = data.tournament;
+      viewerSharedAt = data.sharedAt || Date.now();
+      applyReadOnlyUi();
+      renderAll();
+      if (!silent) showToast('Datos en vivo actualizados.', 'ok');
+    } catch (err) {
+      if (!silent) showToast(err.message || 'No se pudo actualizar la vista en vivo.', 'err');
+    }
+  }
+
+  function enterViewerMode(tournament, sharedAt, liveSource) {
+    stopViewerPolling();
+    stopTimer();
+    readOnlyMode = true;
+    viewerTournament = tournament;
+    viewerSharedAt = sharedAt || Date.now();
+    viewerLiveSource = liveSource || null;
+    roundFilter = 'all';
+    playerFilter = '';
+    queryCompetitorId = '';
+    querySearchText = '';
+    querySection = 'all';
+    applyReadOnlyUi();
+    activateTab('calendario');
+    renderAll();
+
+    if (viewerLiveSource) {
+      viewerPollTimer = setInterval(() => { refreshLiveViewer(true); }, 15000);
+    }
+  }
+
+  function exitViewerMode() {
+    stopViewerPolling();
+    readOnlyMode = false;
+    viewerTournament = null;
+    viewerSharedAt = null;
+    viewerLiveSource = null;
+    queryCompetitorId = '';
+    querySearchText = '';
+    try {
+      if (location.hash && (location.hash.startsWith('#view=') || location.hash.startsWith('#live='))) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    } catch (e) {}
+    applyReadOnlyUi();
+    activateTab(app && app.activeId ? 'calendario' : 'config');
+    renderAll();
   }
 
   function groupBadgeText(m) {
@@ -373,10 +519,13 @@
   }
 
   function switchTournament(id) {
+    if (readOnlyMode) return;
     if (app.tournaments[id]) {
       app.activeId = id;
       playerFilter = '';
       roundFilter = 'all';
+      queryCompetitorId = '';
+      querySearchText = '';
       persistApp();
       resetTimerToTournament();
       renderAll();
@@ -837,7 +986,7 @@
     const banner = document.getElementById('fillerBanner');
     document.getElementById('roundFiltersWrap').classList.toggle('hidden', t.mode === 'draw');
     document.getElementById('drawViewBar').classList.toggle('hidden', t.mode !== 'draw');
-    document.getElementById('mexicanoActionBox').classList.toggle('hidden', t.mode !== 'mexicano');
+    document.getElementById('mexicanoActionBox').classList.toggle('hidden', readOnlyMode || t.mode !== 'mexicano');
 
     if (t.mode === 'draw') {
       const mins = Draw.drawMinutes(t, t.courts);
@@ -958,7 +1107,27 @@
     if (m.filler) badges += '<span class="filler">Relleno</span>';
     if (m.extraOpponent) badges += '<span class="extra-tag">Extra rival</span>';
 
-    const woBtn = '<button type="button" class="wo-btn' + (sc.wo ? ' active' : '') + '" data-wo-key="' + key + '">' + (sc.wo ? 'W.O. ✓' : 'W.O.') + '</button>';
+    const woBtn = readOnlyMode
+      ? (sc.wo ? '<span class="filler">W.O.</span>' : '')
+      : '<button type="button" class="wo-btn' + (sc.wo ? ' active' : '') + '" data-wo-key="' + key + '">' + (sc.wo ? 'W.O. ✓' : 'W.O.') + '</button>';
+
+    if (readOnlyMode) {
+      const aWin = res.complete && res.winner === 'A' ? ' winner' : '';
+      const bWin = res.complete && res.winner === 'B' ? ' winner' : '';
+      const scoreTxt = res.complete
+        ? Scoring.formatScoreText(t.mode, sc, res)
+        : (res.needsTiebreak ? Scoring.formatScoreText(t.mode, sc, res) : 'Pendiente');
+      return (
+        '<div class="match-top"><div class="match-badges">' + badges + '</div>' + woBtn + '</div>' +
+        '<div class="pair-line"><span class="pair-names team-a' + aWin + '">' + nameA + '</span></div>' +
+        '<div class="vs">vs</div>' +
+        '<div class="pair-line"><span class="pair-names team-b' + bWin + '">' + nameB + '</span></div>' +
+        '<div class="ro-match-footer">' +
+          '<span class="status ' + st.cls + '" style="margin:0;">' + escapeHtml(st.text) + '</span>' +
+          '<span class="ro-score-pill ' + (res.complete ? 'done' : 'pending') + '">' + escapeHtml(scoreTxt) + '</span>' +
+        '</div>'
+      );
+    }
 
     let body = '';
     if (t.mode === 'americano' || t.mode === 'mexicano') {
@@ -1041,6 +1210,7 @@
     }
 
     renderMetricsAndProgress();
+    renderConsulta();
     renderRanking();
     if (tvModeOpen) renderTvOverlay();
   }
@@ -1070,7 +1240,7 @@
         const isBye = (m.a === 0 || m.b === 0);
         const node = document.createElement('div');
         node.className = 'b-node' + (m.winner ? ' done' : (m.error ? ' err' : ''));
-        node.style.cursor = (m.a > 0 && m.b > 0) ? 'pointer' : 'default';
+        node.style.cursor = (!readOnlyMode && m.a > 0 && m.b > 0) ? 'pointer' : 'default';
 
         let scoreA = '', scoreB = '';
         if (!isBye && m.a > 0 && m.b > 0) {
@@ -1096,7 +1266,7 @@
           '<div class="b-team' + (m.winner === m.a && m.a > 0 ? ' win' : '') + '"><span>' + nm(m.a) + '</span><span class="b-score">' + escapeHtml(scoreA) + '</span></div>' +
           '<div class="b-team' + (m.winner === m.b && m.b > 0 ? ' win' : '') + '"><span>' + nm(m.b) + '</span><span class="b-score">' + escapeHtml(scoreB) + '</span></div>';
 
-        if (m.a > 0 && m.b > 0) {
+        if (!readOnlyMode && m.a > 0 && m.b > 0) {
           node.addEventListener('click', () => openDrawMatchModal(t, key, Draw.drawRoundName(round.length), m.a, m.b));
         }
         col.appendChild(node);
@@ -1111,7 +1281,9 @@
     const hint = document.createElement('div');
     hint.className = 'note';
     hint.style.marginBottom = '10px';
-    hint.textContent = 'Toca cualquier partido del árbol para cargar o editar su marcador (o cambia a "Vista Lista").';
+    hint.textContent = readOnlyMode
+      ? 'Vista en vivo de solo lectura del cuadro eliminatorio.'
+      : 'Toca cualquier partido del árbol para cargar o editar su marcador (o cambia a "Vista Lista").';
     list.appendChild(hint);
 
     if (res.thirdPlace) {
@@ -1240,11 +1412,26 @@
     else if (canScore) status = Scoring.matchStatusLabel(m.res);
     else status = { cls: 'pending', text: 'Esperando rivales' };
 
-    const woBtn = canScore
+    const woBtn = (!readOnlyMode && canScore)
       ? '<button type="button" class="wo-btn' + (sc.wo ? ' active' : '') + '" data-wo-key="' + key + '">' + (sc.wo ? 'W.O. ✓' : 'W.O.') + '</button>'
-      : '';
+      : (sc.wo ? '<span class="filler">W.O.</span>' : '');
 
     let inner = '<div class="match-top"><span class="court">' + escapeHtml(badgeText) + '</span>' + woBtn + '</div>';
+    if (readOnlyMode) {
+      const scoreTxt = isBye
+        ? 'BYE'
+        : (canScore ? (m.res && m.res.complete ? Scoring.formatScoreText('draw', sc, m.res, df) : 'Pendiente') : 'Por definir');
+      inner +=
+        '<div class="pair-line"><span class="pair-names">' + nm(m.a, m.winner === m.a && m.a > 0) + '</span></div>' +
+        '<div class="vs">vs</div>' +
+        '<div class="pair-line"><span class="pair-names">' + nm(m.b, m.winner === m.b && m.b > 0) + '</span></div>' +
+        '<div class="ro-match-footer">' +
+          '<span class="status ' + status.cls + '" style="margin:0;">' + escapeHtml(status.text) + '</span>' +
+          '<span class="ro-score-pill ' + (m.winner && !isBye ? 'done' : 'pending') + '">' + escapeHtml(scoreTxt) + '</span>' +
+        '</div>';
+      mdiv.innerHTML = inner;
+      return mdiv;
+    }
     if (df === 'simple' || !canScore) {
       const line = (id, side) =>
         '<div class="pair-line"><span class="pair-names">' + nm(id, m.winner === id && id > 0) + '</span>' +
@@ -1378,6 +1565,7 @@
   const roundsListEl = document.getElementById('roundsList');
 
   roundsListEl.addEventListener('input', (e) => {
+    if (readOnlyMode) return;
     const inp = e.target.closest('.score-input');
     if (!inp) return;
     const t = activeTournament();
@@ -1437,6 +1625,7 @@
   });
 
   roundsListEl.addEventListener('click', (e) => {
+    if (readOnlyMode) return;
     const t = activeTournament();
     if (!t) return;
 
@@ -1598,9 +1787,10 @@
 
     rows.forEach((r, idx) => {
       const posClass = idx === 0 ? 'pos p1' : (idx === 1 ? 'pos p2' : (idx === 2 ? 'pos p3' : 'pos'));
+      const compId = (isPair ? 'pair-' : 'player-') + r.num;
       html +=
         '<tr><td><span class="' + posClass + '">' + (idx + 1) + '</span></td>' +
-        '<td>' + escapeHtml(r.name) + '</td>' +
+        '<td><button type="button" class="rank-name-link" data-query-id="' + compId + '" title="Ver juegos pendientes y resultados">' + escapeHtml(r.name) + '</button></td>' +
         (showGroup ? '<td>' + escapeHtml(r.group || '') + '</td>' : '') +
         '<td class="num">' + r.pj + '</td>' +
         '<td class="num">' + r.pg + '</td>' +
@@ -1629,7 +1819,7 @@
     html += '<div class="table-wrap"><table class="rank"><thead><tr><th>#</th><th>Pareja</th><th>Fase</th><th class="num">PJ</th><th class="num">PG</th><th class="num">PF</th><th class="num">PC</th></tr></thead><tbody>';
     rows.forEach((r, idx) => {
       const posClass = idx === 0 ? 'pos p1' : (idx === 1 ? 'pos p2' : (idx === 2 ? 'pos p3' : 'pos'));
-      html += '<tr><td><span class="' + posClass + '">' + (idx + 1) + '</span></td><td>' + escapeHtml(r.name) + '</td><td>' + escapeHtml(r.label) + '</td>' +
+      html += '<tr><td><span class="' + posClass + '">' + (idx + 1) + '</span></td><td><button type="button" class="rank-name-link" data-query-id="draw-' + r.num + '" title="Ver juegos pendientes y resultados">' + escapeHtml(r.name) + '</button></td><td>' + escapeHtml(r.label) + '</td>' +
         '<td class="num">' + r.pj + '</td><td class="num">' + r.pg + '</td><td class="num">' + r.pf + '</td><td class="num">' + r.pc + '</td></tr>';
     });
     html += '</tbody></table></div><div class="note" style="margin-top:8px;">Ordenado por fase alcanzada (sin contar BYEs en PJ).</div></div>';
@@ -1651,8 +1841,8 @@
     contentEl.classList.remove('hidden');
 
     const isDraw = t.mode === 'draw';
-    document.getElementById('rankControlsCard').classList.toggle('hidden', isDraw);
-    document.getElementById('playoffCard').classList.toggle('hidden', isDraw);
+    document.getElementById('rankControlsCard').classList.toggle('hidden', readOnlyMode || isDraw);
+    document.getElementById('playoffCard').classList.toggle('hidden', readOnlyMode || isDraw);
 
     if (isDraw) {
       container.innerHTML = drawRankingHtml(t);
@@ -1676,15 +1866,422 @@
     }
   }
 
+  /* ============ Render: Módulo de Consulta (por jugador / pareja) ============ */
+  function renderQueryMatchCard(m, isDone) {
+    const cls = isDone ? m.outcome : (m.isInProgress ? 'in_progress' : 'pending');
+    const outcomeText = isDone
+      ? (m.outcome === 'win' ? 'Victoria' : (m.outcome === 'loss' ? 'Derrota' : 'Empate'))
+      : m.statusText;
+    const metaParts = [escapeHtml(m.roundLabel)];
+    if (m.time) metaParts.push('<span class="round-time" style="margin-left:0;">' + escapeHtml(m.time) + '</span>');
+    if (m.court) metaParts.push('<span class="court">' + escapeHtml(m.court) + '</span>');
+    if (m.groupBadge) metaParts.push('<span class="badge americano">' + escapeHtml(m.groupBadge) + '</span>');
+
+    const partnerHtml = m.partnerName
+      ? '<div class="q-partner-line">Compañero: <b>' + escapeHtml(m.partnerName) + '</b></div>'
+      : '';
+    const oppHtml = m.opponentKnown
+      ? '<div class="q-vs-line">vs ' + escapeHtml(m.oppTeamName) + '</div>'
+      : '<div class="q-vs-line" style="color:var(--muted);font-style:italic;">vs Por definir</div>';
+
+    let notes = '';
+    if (m.isWo) notes += '<span class="q-note-chip">W.O.</span> ';
+    if (m.isFiller) {
+      notes += '<span class="q-note-chip">' + (m.countsForStats ? 'Relleno (suma al ranking)' : 'Relleno (no suma al ranking)') + '</span>';
+    }
+
+    const scorePill = isDone
+      ? '<div class="q-score-pill ' + cls + '">' + escapeHtml(m.scoreText) + '</div>'
+      : '<div class="q-score-pill">' + escapeHtml(m.isInProgress ? m.scoreText : 'Pendiente') + '</div>';
+
+    return (
+      '<div class="q-match-card ' + cls + '">' +
+        '<div class="q-match-meta">' +
+          '<div class="q-meta-left">' + metaParts.join(' ') + '</div>' +
+          '<span class="q-outcome ' + cls + '">' + escapeHtml(outcomeText) + '</span>' +
+        '</div>' +
+        '<div class="q-match-body">' +
+          '<div class="q-teams-col">' + partnerHtml + oppHtml + (notes ? ('<div>' + notes + '</div>') : '') + '</div>' +
+          scorePill +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderConsulta() {
+    const t = activeTournament();
+    const emptyEl = document.getElementById('queryEmptyState');
+    const contentEl = document.getElementById('queryContent');
+    const sel = document.getElementById('queryCompetitorSelect');
+    const summaryEl = document.getElementById('querySummaryCard');
+    const matchesEl = document.getElementById('queryMatchesContainer');
+    const searchInput = document.getElementById('querySearchInput');
+
+    if (!t) {
+      emptyEl.classList.remove('hidden');
+      contentEl.classList.add('hidden');
+      return;
+    }
+    emptyEl.classList.add('hidden');
+    contentEl.classList.remove('hidden');
+
+    const isPairView = t.mode === 'draw' || t.inscription === 'pairs';
+    document.getElementById('queryHeadingLabel').textContent = isPairView ? 'Consulta por pareja' : 'Consulta por jugador';
+    document.getElementById('querySelectLabel').textContent = isPairView ? 'Seleccionar pareja' : 'Seleccionar jugador';
+    if (searchInput.value !== querySearchText) searchInput.value = querySearchText;
+
+    const filtered = Query.filterCompetitors(t, querySearchText);
+    if (filtered.length === 0) {
+      sel.innerHTML = '<option value="">Sin coincidencias</option>';
+      document.getElementById('qCountPending').textContent = '0';
+      document.getElementById('qCountDone').textContent = '0';
+      summaryEl.innerHTML = '';
+      matchesEl.innerHTML = '<div class="card empty-state"><div class="es-title">Sin coincidencias</div><div class="note">No hay ' + (isPairView ? 'parejas' : 'jugadores') + ' que coincidan con "' + escapeHtml(querySearchText) + '".</div></div>';
+      return;
+    }
+
+    if (!filtered.some((c) => c.id === queryCompetitorId)) {
+      queryCompetitorId = filtered[0].id;
+    }
+
+    sel.innerHTML = filtered.map((c) => {
+      const grp = c.group ? (' (Gr. ' + c.group + ')') : '';
+      return '<option value="' + escapeHtml(c.id) + '"' + (c.id === queryCompetitorId ? ' selected' : '') + '>' + escapeHtml(c.name + grp) + '</option>';
+    }).join('');
+
+    const report = Query.getCompetitorReport(t, queryCompetitorId);
+    if (!report) {
+      summaryEl.innerHTML = '';
+      matchesEl.innerHTML = '';
+      return;
+    }
+
+    document.getElementById('qCountPending').textContent = String(report.pending.length);
+    document.getElementById('qCountDone').textContent = String(report.completed.length);
+
+    document.querySelectorAll('#querySectionPills .pill').forEach((p) => {
+      p.classList.toggle('active', p.dataset.qsec === querySection);
+    });
+
+    // Tarjeta resumen del jugador / pareja
+    const s = report.summary;
+    const st = report.standing;
+    const rankChipText = report.isDraw
+      ? ('🏆 ' + (st.phaseLabel || 'En juego'))
+      : ('🏆 #' + (st.position || '-') + ' de ' + st.total + (st.groupPosition ? (' · Gr.' + report.competitor.group + ' #' + st.groupPosition) : ''));
+    const diffStr = (s.diff > 0 ? '+' : '') + s.diff;
+    const subParts = [modeLabel(t, true)];
+    if (report.competitor.group) subParts.push('Grupo ' + report.competitor.group);
+    if (s.restCount > 0) subParts.push(s.restCount + ' descanso(s)');
+    if (s.byeCount > 0) subParts.push(s.byeCount + ' BYE');
+
+    const fourthKpi = report.isDraw
+      ? '<div class="q-kpi"><div class="k-lbl">Puntos F/C</div><div class="k-val">' + s.gf + ' - ' + s.gc + '</div><div class="k-sub">Dif: ' + diffStr + '</div></div>'
+      : (t.mode === 'regular'
+        ? '<div class="q-kpi"><div class="k-lbl">Puntos / Sets</div><div class="k-val">' + s.pts + ' pts</div><div class="k-sub">Sets ' + s.sf + '-' + s.sc + ' · Dif ' + diffStr + '</div></div>'
+        : '<div class="q-kpi"><div class="k-lbl">Games F/C</div><div class="k-val">' + s.gf + ' - ' + s.gc + '</div><div class="k-sub">Dif ' + diffStr + ' · Prom ' + s.avgGf.toFixed(1) + '</div></div>');
+
+    summaryEl.innerHTML =
+      '<div class="q-hero">' +
+        '<div class="q-hero-top">' +
+          '<div>' +
+            '<div class="q-hero-name">' + escapeHtml(report.competitor.name) + '</div>' +
+            '<div class="q-hero-sub">' + escapeHtml(subParts.join(' · ')) + '</div>' +
+          '</div>' +
+          '<div class="q-rank-chip">' + escapeHtml(rankChipText) + '</div>' +
+        '</div>' +
+        '<div class="q-kpis">' +
+          '<div class="q-kpi pending"><div class="k-lbl">Juegos pendientes</div><div class="k-val">' + s.pendingCount + '</div><div class="k-sub">de ' + s.totalScheduled + ' totales</div></div>' +
+          '<div class="q-kpi done"><div class="k-lbl">Juegos realizados</div><div class="k-val">' + s.completedCount + '</div><div class="k-sub">PJ ranking: ' + s.pj + '</div></div>' +
+          '<div class="q-kpi"><div class="k-lbl">Balance (G-E-P)</div><div class="k-val">' + s.wins + '-' + s.draws + '-' + s.losses + '</div><div class="k-sub">Efectividad: ' + s.winRate + '%</div></div>' +
+          fourthKpi +
+        '</div>' +
+      '</div>';
+
+    // Contenido según sub-sección seleccionada
+    let outHtml = '';
+
+    if (querySection === 'pending') {
+      outHtml += '<div class="q-section-head"><span>⏳ Juegos pendientes (' + report.pending.length + ')</span></div>';
+      if (report.pending.length === 0) {
+        outHtml += '<div class="card empty-state"><div class="es-title">Sin juegos pendientes</div><div class="note">' + escapeHtml(report.competitor.name) + ' ya completó todos sus partidos programados.</div></div>';
+      } else {
+        outHtml += '<div class="q-match-list">' + report.pending.map((m) => renderQueryMatchCard(m, false)).join('') + '</div>';
+      }
+      if (report.restingRounds.length > 0) {
+        outHtml += '<div class="card" style="margin-top:10px;"><div class="note" style="margin:0;">🪑 <b>Descansos:</b> ' +
+          report.restingRounds.map((r) => escapeHtml(r.roundLabel + (r.time ? (' (' + r.time + ')') : ''))).join(', ') +
+        '</div></div>';
+      }
+    } else if (querySection === 'done') {
+      outHtml += '<div class="q-section-head"><span>✅ Juegos realizados (' + report.completed.length + ')</span></div>';
+      if (report.completed.length === 0) {
+        outHtml += '<div class="card empty-state"><div class="es-title">Aún no hay juegos realizados</div><div class="note">Cuando se carguen marcadores aparecerán aquí con su resultado.</div></div>';
+      } else {
+        outHtml += '<div class="q-match-list">' + report.completed.map((m) => renderQueryMatchCard(m, true)).join('') + '</div>';
+      }
+      if (report.byes.length > 0) {
+        outHtml += '<div class="card" style="margin-top:10px;"><div class="note" style="margin:0;">🎟️ <b>Avances por BYE:</b> ' +
+          report.byes.map((b) => escapeHtml(b.roundLabel)).join(', ') +
+        '</div></div>';
+      }
+    } else {
+      // Vista completa: Resultados y resumen + próximos juegos pendientes
+      outHtml += '<div class="card"><h2>📊 Tabla de resultados</h2>';
+      if (report.completed.length === 0) {
+        outHtml += '<div class="note">Todavía no se han registrado resultados para ' + escapeHtml(report.competitor.name) + '.</div>';
+      } else {
+        outHtml += '<div class="table-wrap"><table class="rank"><thead><tr>' +
+          '<th>Ronda</th>' +
+          (!report.isPair ? '<th>Compañero</th>' : '') +
+          '<th>Rival</th>' +
+          '<th class="num">Marcador</th>' +
+          '<th class="num">Res.</th>' +
+          '</tr></thead><tbody>';
+        report.completed.forEach((m) => {
+          const badge = m.outcome === 'win'
+            ? '<span class="q-outcome win">G</span>'
+            : (m.outcome === 'loss' ? '<span class="q-outcome loss">P</span>' : '<span class="q-outcome draw">E</span>');
+          outHtml += '<tr>' +
+            '<td>' + escapeHtml(m.roundLabel) + (m.court ? ('<div class="note" style="margin:0;font-size:10px;">' + escapeHtml(m.court) + '</div>') : '') + '</td>' +
+            (!report.isPair ? ('<td>' + escapeHtml(m.partnerName || '-') + '</td>') : '') +
+            '<td>' + escapeHtml(m.oppTeamName) + (m.isFiller ? ' <span class="note">(Relleno)</span>' : '') + '</td>' +
+            '<td class="num"><b>' + escapeHtml(m.scoreText) + '</b></td>' +
+            '<td class="num">' + badge + '</td>' +
+            '</tr>';
+        });
+        outHtml += '</tbody></table></div>';
+        outHtml += '<div class="note" style="margin-top:8px;">Totales ranking: <b>PJ ' + s.pj + '</b> · PG ' + s.wins + ' · PE ' + s.draws + ' · PP ' + s.losses +
+          ' · GF/GC ' + s.gf + '-' + s.gc + ' (' + diffStr + ')' +
+          (!report.isDraw ? (' · Ratio ' + Ranking.formatRatio(s.ratio)) : '') + '.</div>';
+      }
+      outHtml += '</div>';
+
+      outHtml += '<div class="q-section-head"><span>⏳ Próximos juegos pendientes (' + report.pending.length + ')</span></div>';
+      if (report.pending.length === 0) {
+        outHtml += '<div class="card"><div class="note" style="margin:0;">✅ No quedan juegos pendientes para ' + escapeHtml(report.competitor.name) + '.</div></div>';
+      } else {
+        outHtml += '<div class="q-match-list">' + report.pending.map((m) => renderQueryMatchCard(m, false)).join('') + '</div>';
+      }
+
+      if (report.restingRounds.length > 0) {
+        outHtml += '<div class="card" style="margin-top:10px;"><div class="note" style="margin:0;">🪑 <b>Rondas de descanso:</b> ' +
+          report.restingRounds.map((r) => escapeHtml(r.roundLabel + (r.time ? (' (' + r.time + ')') : ''))).join(', ') +
+        '</div></div>';
+      }
+    }
+
+    matchesEl.innerHTML = outHtml;
+  }
+
+  function openConsultaForCompetitor(compId) {
+    querySearchText = '';
+    queryCompetitorId = compId;
+    querySection = 'all';
+    activateTab('consulta');
+    renderConsulta();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ============ Modal: Compartir QR y Link en vivo (Solo Lectura / WhatsApp) ============ */
+  async function openShareLiveModal() {
+    const t = activeTournament();
+    if (!t) {
+      showToast('Crea o selecciona un torneo primero.', 'err');
+      return;
+    }
+
+    const prog = computeProgress(t);
+    const subtitle = modeLabel(t, true) + ' · ' + prog.done + '/' + prog.total + ' partidos';
+
+    openModal(
+      '<h3>📱 Compartir vista en vivo (Solo lectura)</h3>' +
+      '<div class="note">Cualquier persona que escanee este QR o abra el link podrá ver el <b>calendario</b>, <b>consultar sus juegos</b> y el <b>ranking</b> sin poder modificar nada.</div>' +
+      '<div class="qr-canvas-wrap">' +
+        '<canvas id="liveQrCanvas" width="240" height="240"></canvas>' +
+        '<div class="qr-caption" id="liveQrCaption">Generando código QR...</div>' +
+      '</div>' +
+      '<div id="liveLocalWarn" class="qr-warn hidden"></div>' +
+      '<div class="actions" style="margin-top:8px;">' +
+        '<button type="button" class="btn-whatsapp" id="btnLiveSendWa">💬 Enviar por WhatsApp</button>' +
+        '<button type="button" id="btnLiveCopyLink">📋 Copiar link</button>' +
+      '</div>' +
+      '<div class="actions" style="margin-top:6px;">' +
+        '<button type="button" class="secondary" id="btnLiveDownloadQr">⬇️ Descargar QR (PNG)</button>' +
+        '<button type="button" class="secondary" id="btnLivePreviewRo">👁️ Probar solo lectura</button>' +
+      '</div>' +
+      '<label class="field-lbl" for="liveShareLinkInput">Enlace compartible (solo lectura)</label>' +
+      '<div class="qr-link-row">' +
+        '<input type="text" id="liveShareLinkInput" readonly value="">' +
+      '</div>' +
+      '<details class="qr-details" id="liveBaseUrlDetails">' +
+        '<summary>🌐 URL pública de la app (si abres localmente)</summary>' +
+        '<div class="note" style="margin-bottom:6px;">Si abres el archivo desde tu PC (<code>file://</code> o <code>localhost</code>), pega aquí la URL pública donde subiste la app (GitHub Pages, Netlify o IP de tu red local) para que el QR funcione en otros celulares.</div>' +
+        '<input type="text" id="liveBaseUrlInput" placeholder="Ej: https://tu-club.github.io/torneo-padel/" value="' + escapeHtml(prefs.publicBaseUrl || '') + '">' +
+        '<div class="actions" style="margin-top:6px;"><button type="button" class="small secondary" id="btnApplyBaseUrl">Aplicar URL base</button></div>' +
+      '</details>' +
+      '<details class="qr-details" id="liveAutoSyncDetails"' + (t.liveSyncEnabled ? ' open' : '') + '>' +
+        '<summary>⚡ Actualización automática en vivo (opcional)</summary>' +
+        '<div class="note" style="margin-bottom:6px;">El link instantáneo ya funciona sin servidor (muestra los datos actuales). Si deseas que un <b>mismo QR/link se actualice solo</b> en los celulares mientras cargas marcadores, conecta una URL de Firebase Realtime Database (plan gratuito) o un endpoint JSON con permiso PUT/GET.</div>' +
+        '<label class="field-lbl" style="margin-top:4px;">URL de Firebase RTDB / Endpoint JSON</label>' +
+        '<input type="text" id="liveSyncUrlInput" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" value="' + escapeHtml(prefs.liveSyncUrl || '') + '">' +
+        '<div class="actions" style="margin-top:8px;">' +
+          '<button type="button" class="small accent" id="btnEnableLiveSync">📡 Publicar sala en vivo</button>' +
+          (t.liveSyncEnabled ? '<button type="button" class="small secondary" id="btnDisableLiveSync">Usar link instantáneo</button>' : '') +
+        '</div>' +
+        '<div class="note" id="liveSyncStatus" style="margin-top:6px;"></div>' +
+      '</details>' +
+      '<div class="modal-actions">' +
+        '<button type="button" class="secondary" id="mCloseLive">Cerrar</button>' +
+      '</div>',
+      async (box, close) => {
+        let currentShareUrl = '';
+        let currentIsLiveAuto = false;
+
+        const rebuildQrAndLink = async () => {
+          const baseInfo = Share.resolveBaseUrl(prefs.publicBaseUrl);
+          const warnEl = box.querySelector('#liveLocalWarn');
+          const detailsEl = box.querySelector('#liveBaseUrlDetails');
+          if (baseInfo.isLocalWarning) {
+            warnEl.classList.remove('hidden');
+            warnEl.innerHTML = baseInfo.isFile
+              ? '⚠️ Estás abriendo la app como archivo local (<code>file://</code>). Para que otros celulares puedan abrir el QR/link desde WhatsApp, aloja esta carpeta (ej. GitHub Pages / Netlify / red Wi-Fi) e ingresa la URL pública abajo.'
+              : 'ℹ️ Estás en <code>localhost</code>. Para compartir con otros celulares, usa la IP de tu Wi-Fi o la URL pública donde alojes la app.';
+            detailsEl.open = true;
+          } else {
+            warnEl.classList.add('hidden');
+          }
+
+          if (t.liveSyncEnabled && prefs.liveSyncUrl) {
+            currentShareUrl = Share.buildLiveRoomUrl(baseInfo.url, prefs.liveSyncUrl, t.id);
+            currentIsLiveAuto = true;
+          } else {
+            const token = await Share.encodeViewState(t);
+            currentShareUrl = Share.buildViewUrl(baseInfo.url, token);
+            currentIsLiveAuto = false;
+          }
+
+          const inp = box.querySelector('#liveShareLinkInput');
+          inp.value = currentShareUrl;
+
+          const canvas = box.querySelector('#liveQrCanvas');
+          const caption = box.querySelector('#liveQrCaption');
+          try {
+            const qr = QR.renderToCanvas(canvas, currentShareUrl, { size: 240, ecLevel: 'M' });
+            caption.textContent = (currentIsLiveAuto ? '📡 Sala en vivo automática' : '👁️ Snapshot solo lectura') +
+              ' · QR v' + qr.version + ' (' + currentShareUrl.length + ' chars)';
+          } catch (err) {
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            caption.textContent = '⚠️ Enlace demasiado largo para QR (' + currentShareUrl.length + ' chars). Usa "Enviar por WhatsApp" o "Sala en vivo".';
+          }
+        };
+
+        await rebuildQrAndLink();
+
+        box.querySelector('#liveShareLinkInput').addEventListener('click', (e) => e.target.select());
+
+        box.querySelector('#btnLiveCopyLink').addEventListener('click', async () => {
+          const inp = box.querySelector('#liveShareLinkInput');
+          inp.select();
+          try {
+            await navigator.clipboard.writeText(currentShareUrl);
+            showToast('Link solo lectura copiado al portapapeles.', 'ok');
+          } catch (e) {
+            document.execCommand('copy');
+            showToast('Link copiado.', 'ok');
+          }
+        });
+
+        box.querySelector('#btnLiveSendWa').addEventListener('click', async () => {
+          const msg = Share.buildLiveShareMessage(t, currentShareUrl, currentIsLiveAuto);
+          const waUrl = Share.buildWhatsAppUrl(msg);
+          window.open(waUrl, '_blank', 'noopener');
+          try { await navigator.clipboard.writeText(msg); } catch (e) {}
+          showToast('Abriendo WhatsApp con el enlace solo lectura.', 'ok');
+        });
+
+        box.querySelector('#btnLiveDownloadQr').addEventListener('click', () => {
+          try {
+            Share.exportQrCardPng(t, currentShareUrl, subtitle);
+            showToast('Tarjeta QR descargada como imagen PNG.', 'ok');
+          } catch (err) {
+            showToast(err.message || 'No se pudo generar la imagen QR.', 'err');
+          }
+        });
+
+        box.querySelector('#btnLivePreviewRo').addEventListener('click', async () => {
+          try {
+            const token = await Share.encodeViewState(t);
+            const decoded = await Share.decodeViewState(token);
+            close();
+            if (tvModeOpen) {
+              tvModeOpen = false;
+              document.getElementById('tvOverlay').classList.add('hidden');
+            }
+            enterViewerMode(decoded.tournament, decoded.sharedAt, null);
+            showToast('Vista previa solo lectura activada. Toca "Abrir mi app" para volver.', 'info');
+          } catch (err) {
+            showToast('No se pudo abrir la vista previa.', 'err');
+          }
+        });
+
+        box.querySelector('#btnApplyBaseUrl').addEventListener('click', async () => {
+          prefs.publicBaseUrl = box.querySelector('#liveBaseUrlInput').value.trim();
+          Store.savePrefs(prefs);
+          await rebuildQrAndLink();
+          showToast('URL base actualizada y QR regenerado.', 'ok');
+        });
+
+        box.querySelector('#btnEnableLiveSync').addEventListener('click', async () => {
+          const urlVal = box.querySelector('#liveSyncUrlInput').value.trim();
+          const stEl = box.querySelector('#liveSyncStatus');
+          if (!urlVal || !/^https?:\/\//i.test(urlVal)) {
+            stEl.textContent = 'Ingresa una URL válida que comience con https://';
+            return;
+          }
+          stEl.textContent = 'Publicando torneo en vivo...';
+          try {
+            await Share.pushLiveSnapshot(urlVal, t.id, t);
+            prefs.liveSyncUrl = urlVal;
+            Store.savePrefs(prefs);
+            t.liveSyncEnabled = true;
+            Store.saveApp(app);
+            stEl.textContent = '✅ Sala en vivo publicada. Los cambios futuros se subirán automáticamente.';
+            await rebuildQrAndLink();
+            showToast('Sala en vivo activada.', 'ok');
+          } catch (err) {
+            stEl.textContent = '❌ ' + (err.message || 'Error al publicar en el servidor.');
+          }
+        });
+
+        const disBtn = box.querySelector('#btnDisableLiveSync');
+        if (disBtn) {
+          disBtn.addEventListener('click', async () => {
+            t.liveSyncEnabled = false;
+            Store.saveApp(app);
+            await rebuildQrAndLink();
+            showToast('Volviste al modo de enlace instantáneo (sin servidor).', 'info');
+          });
+        }
+
+        box.querySelector('#mCloseLive').addEventListener('click', close);
+      }
+    );
+  }
+
   function renderAll() {
-    renderTournamentSelector();
-    renderTournamentList();
-    renderNewFormatSummary();
-    renderPlayersGrid();
+    if (!readOnlyMode) {
+      renderTournamentSelector();
+      renderTournamentList();
+      renderNewFormatSummary();
+      renderPlayersGrid();
+    }
     renderMetricsAndProgress();
     const t = activeTournament();
     if (t) renderPlayerFilterOptions(t);
     renderCalendario();
+    renderConsulta();
     renderRanking();
     if (tvModeOpen) renderTvOverlay();
   }
@@ -1863,13 +2460,54 @@
   /* ============ Eventos globales ============ */
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
-      tab.classList.add('active');
-      ['config', 'calendario', 'ranking', 'sync'].forEach((id) => {
-        document.getElementById('tab-' + id).classList.toggle('hidden', id !== tab.dataset.tab);
-      });
+      activateTab(tab.dataset.tab);
+      if (tab.dataset.tab === 'consulta') renderConsulta();
     });
   });
+
+  // Eventos del módulo de Consulta
+  document.getElementById('querySearchInput').addEventListener('input', (e) => {
+    querySearchText = e.target.value;
+    renderConsulta();
+  });
+
+  document.getElementById('queryCompetitorSelect').addEventListener('change', (e) => {
+    queryCompetitorId = e.target.value;
+    renderConsulta();
+  });
+
+  document.getElementById('querySectionPills').addEventListener('click', (e) => {
+    const pill = e.target.closest('.pill');
+    if (!pill) return;
+    querySection = pill.dataset.qsec || 'all';
+    renderConsulta();
+  });
+
+  document.getElementById('btnShareQueryWa').addEventListener('click', async () => {
+    const t = activeTournament();
+    if (!t || !queryCompetitorId) return;
+    const report = Query.getCompetitorReport(t, queryCompetitorId);
+    if (!report) return;
+    const text = Query.buildCompetitorWhatsAppText(t, report);
+    const res = await Share.shareOrCopyText(t.name + ' - ' + report.competitor.name, text);
+    if (res.ok && res.method === 'clipboard') showToast('Consulta copiada para pegar en WhatsApp.', 'ok');
+  });
+
+  // Clic en un jugador / pareja desde el Ranking para saltar directo a su ficha en Consulta
+  document.getElementById('rankingContainer').addEventListener('click', (e) => {
+    const btn = e.target.closest('.rank-name-link');
+    if (!btn || !btn.dataset.queryId) return;
+    openConsultaForCompetitor(btn.dataset.queryId);
+  });
+
+  // Botones para compartir QR / Link en vivo (solo lectura)
+  document.getElementById('btnShareLive').addEventListener('click', () => openShareLiveModal());
+  document.getElementById('btnLiveFromCal').addEventListener('click', () => openShareLiveModal());
+  document.getElementById('btnLiveFromRank').addEventListener('click', () => openShareLiveModal());
+
+  // Botones del banner de Modo Solo Lectura
+  document.getElementById('btnViewerRefresh').addEventListener('click', () => refreshLiveViewer(false));
+  document.getElementById('btnExitViewer').addEventListener('click', () => exitViewerMode());
 
   document.getElementById('btnGoCreateFromCal').addEventListener('click', () => {
     document.querySelector('.tab[data-tab="config"]').click();
@@ -2179,8 +2817,39 @@
     e.target.value = '';
   });
 
+  async function checkShareHash() {
+    const parsed = Share.parseShareHash(location.hash);
+    if (!parsed) return false;
+    try {
+      if (parsed.type === 'view') {
+        const data = await Share.decodeViewState(parsed.token);
+        if (!Share.isValidTournament(data.tournament)) {
+          showToast('El enlace compartido no contiene un torneo válido.', 'err');
+          return false;
+        }
+        enterViewerMode(data.tournament, data.sharedAt, null);
+        return true;
+      }
+      if (parsed.type === 'live') {
+        const data = await Share.fetchLiveSnapshot(parsed.endpointUrl, parsed.roomId);
+        if (!Share.isValidTournament(data.tournament)) {
+          showToast('La sala en vivo no contiene un torneo válido.', 'err');
+          return false;
+        }
+        enterViewerMode(data.tournament, data.sharedAt, {
+          endpointUrl: parsed.endpointUrl,
+          roomId: parsed.roomId
+        });
+        return true;
+      }
+    } catch (err) {
+      showToast(err.message || 'No se pudo cargar el enlace compartido.', 'err');
+    }
+    return false;
+  }
+
   /* ============ Inicialización y Service Worker ============ */
-  function init() {
+  async function init() {
     applyTheme();
     app = Store.loadApp();
     // Restaurar preferencia de vista Draw
@@ -2188,7 +2857,11 @@
       p.classList.toggle('active', p.dataset.dview === (prefs.drawView || 'bracket'));
     });
     resetTimerToTournament();
+    applyReadOnlyUi();
     renderAll();
+
+    await checkShareHash();
+    window.addEventListener('hashchange', () => { checkShareHash(); });
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
       window.addEventListener('load', () => {

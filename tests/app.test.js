@@ -8,6 +8,8 @@ const Scoring = require('../js/scoring.js');
 const Ranking = require('../js/ranking.js');
 const Draw = require('../js/draw.js');
 const Store = require('../js/store.js');
+const Query = require('../js/query.js');
+const QR = require('../js/qrcode.js');
 const Share = require('../js/share.js');
 
 test('Scheduler: no player plays twice in the same round across multiple configurations', () => {
@@ -259,6 +261,138 @@ test('Share & Store: compressed gzip sync round-trip + legacy Base64 compatibili
   const saveRes = Store.saveApp({ tournaments: {}, order: [], activeId: null }, fakeStorage);
   assert.equal(saveRes.ok, false);
   assert.ok(saveRes.msg.includes('No se pudo guardar'));
+});
+
+test('Query: pending, completed, and perspective results for Individual, Pairs, and Draw', () => {
+  // 1. Americano individual (5 jugadores -> incluye descansos)
+  const am = Store.makeTournament({
+    name: 'Americano Consulta',
+    mode: 'americano',
+    N: 5,
+    courts: 1,
+    games: 4,
+    startTime: '10:00',
+    names: ['José', 'María', 'Carlos', 'Sofía', 'Luis']
+  });
+  const compsAm = Query.getCompetitors(am);
+  assert.equal(compsAm.length, 5);
+  assert.equal(Query.filterCompetitors(am, 'jose').length, 1, 'Búsqueda sin acentos debe encontrar a José');
+
+  // Completar el partido de ronda 0
+  const m0 = am.physRounds[0][0];
+  am.scores['0-0'] = { ga: 1, gb: 3, wo: null }; // gana B 3-1
+  const winnerB = m0.b[0];
+  const repB = Query.getCompetitorReport(am, 'player-' + winnerB);
+  assert.equal(repB.completed.length, 1);
+  assert.equal(repB.completed[0].outcome, 'win');
+  assert.equal(repB.completed[0].scoreText, '3 - 1', 'Debe formatear marcador desde la perspectiva del jugador consultado');
+  assert.ok(repB.pending.length >= 1, 'Debe listar partidos pendientes');
+  assert.ok(repB.restingRounds.length >= 1, 'Con 5 jugadores debe reportar rondas de descanso');
+  const waTxt = Query.buildCompetitorWhatsAppText(am, repB);
+  assert.ok(waTxt.includes('Juegos pendientes') && waTxt.includes('Juegos realizados'));
+
+  // 2. Regular por parejas fijas
+  const reg = Store.makeTournament({
+    name: 'Liga Parejas',
+    mode: 'regular',
+    inscription: 'pairs',
+    N: 4,
+    courts: 2,
+    setFormat: 'short',
+    names: ['Ana', 'Beto', 'Ceci', 'Dani', 'Ema', 'Fede', 'Gabi', 'Hugo']
+  });
+  const compsReg = Query.getCompetitors(reg);
+  assert.equal(compsReg.length, 4);
+  assert.equal(Query.filterCompetitors(reg, 'beto').length, 1, 'Debe buscar pareja por el nombre del segundo integrante');
+  const firstMatch = reg.physRounds[0][0];
+  reg.scores['0-0'] = { s1a: 4, s1b: 2, s2a: 2, s2b: 4, s3a: 10, s3b: 7, t1a: '', t1b: '', t2a: '', t2b: '', wo: null };
+  const pairAId = 'pair-' + (firstMatch.a[0] % 2 === 1 ? firstMatch.a[0] : firstMatch.a[0] - 1);
+  const repPairA = Query.getCompetitorReport(reg, pairAId);
+  assert.equal(repPairA.completed.length, 1);
+  assert.equal(repPairA.completed[0].outcome, 'win');
+  assert.equal(repPairA.summary.pts, 3);
+  assert.equal(repPairA.pending.length, 2);
+
+  // 3. Draw con BYE y partido por 3er puesto
+  const dt = Draw.makeDrawTournament('Copa Club', 5, 2, {
+    drawFormat: 'simple',
+    thirdPlace: true,
+    names: ['P1', 'P2', 'P3', 'P4', 'P5']
+  });
+  const repSeed1 = Query.getCompetitorReport(dt, 'draw-1');
+  assert.equal(repSeed1.byes.length, 1, 'Seed 1 en draw de 5 tiene 1 BYE en cuartos');
+  assert.equal(repSeed1.pending.length, 1, 'Seed 1 espera rival en semifinales');
+  assert.equal(repSeed1.pending[0].opponentKnown, false);
+});
+
+test('QR: ISO/IEC 18004 capacities, finder/timing patterns, and long URL fallback', () => {
+  assert.equal(QR.getNumDataCodewords(1, 0), 19);
+  assert.equal(QR.getNumDataCodewords(10, 0), 274);
+  assert.equal(QR.getNumDataCodewords(40, 0), 2956);
+
+  const shortQr = QR.encode('https://club.example/padel/#view=v4z:abc123', 'M');
+  assert.equal(shortQr.size, shortQr.version * 4 + 17);
+  // Verificar patrón finder superior izquierdo (7x7: borde oscuro, anillo claro, centro 3x3 oscuro)
+  assert.equal(shortQr.modules[0][0], 1);
+  assert.equal(shortQr.modules[1][1], 0);
+  assert.equal(shortQr.modules[3][3], 1);
+  // Verificar timing pattern en fila 6
+  assert.equal(shortQr.modules[6][8], 1);
+  assert.equal(shortQr.modules[6][9], 0);
+
+  // URL larga debe degradar automáticamente de M a L si es necesario
+  const longQr = QR.encode('https://club.example/padel/#view=' + 'x'.repeat(2400), 'M');
+  assert.equal(longQr.ecLevel, 'L');
+  assert.ok(longQr.version >= 35 && longQr.version <= 40);
+});
+
+test('Share Live View: compact v4 round-trip, QR fit, hash parsing, and WhatsApp URL', async () => {
+  const t = Store.makeTournament({
+    name: 'Torneo Nocturno Club',
+    mode: 'americano',
+    N: 16,
+    courts: 3,
+    games: 4,
+    groups: 2,
+    startTime: '19:30'
+  });
+  t.scores['0-0'] = { ga: 3, gb: 1, wo: null };
+  t.scores['0-1'] = { ga: 2, gb: 2, wo: null };
+
+  const v3 = await Share.encodeState(t);
+  const v4 = await Share.encodeViewState(t);
+  assert.ok(v4.startsWith('v4z:') || v4.startsWith('v4u:'));
+  assert.ok(v4.length < v3.length, `v4 (${v4.length}) debe ser más compacto que v3 (${v3.length})`);
+
+  const viewUrl = Share.buildViewUrl('https://mi-club.github.io/padel/', v4);
+  const parsedHash = Share.parseShareHash('#' + viewUrl.split('#')[1]);
+  assert.equal(parsedHash.type, 'view');
+  assert.equal(parsedHash.token, v4);
+
+  // El enlace resultante debe caber holgadamente en un código QR
+  const qr = QR.encode(viewUrl, 'M');
+  assert.ok(qr.version <= 25, `QR esperado compacto (<=v25), obtenido v${qr.version}`);
+
+  const { tournament: restored, sharedAt } = await Share.decodeViewState(parsedHash.token);
+  assert.equal(Share.isValidTournament(restored), true);
+  assert.equal(restored.name, 'Torneo Nocturno Club');
+  assert.equal(restored.groups, 2);
+  assert.equal(restored.scores['0-0'].ga, 3);
+  assert.equal(restored.scores['0-0'].gb, 1);
+  assert.ok(sharedAt > 0);
+
+  // Sala en vivo (#live=)
+  const liveUrl = Share.buildLiveRoomUrl('https://mi-club.github.io/padel/', 'https://demo-rtdb.firebaseio.com', 't123');
+  const parsedLive = Share.parseShareHash('#' + liveUrl.split('#')[1]);
+  assert.equal(parsedLive.type, 'live');
+  assert.equal(parsedLive.roomId, 't123');
+  assert.equal(Share.normalizeLiveEndpoint(parsedLive.endpointUrl, parsedLive.roomId), 'https://demo-rtdb.firebaseio.com/padel-live/t123.json');
+
+  // Mensaje y URL de WhatsApp
+  const waMsg = Share.buildLiveShareMessage(t, viewUrl, false);
+  const waUrl = Share.buildWhatsAppUrl(waMsg);
+  assert.ok(waUrl.startsWith('https://wa.me/?text='));
+  assert.ok(decodeURIComponent(waUrl).includes(viewUrl));
 });
 
 test('Integrity: JS syntax, manifest icons, SW precache assets, and HTML DOM IDs match', () => {

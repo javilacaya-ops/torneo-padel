@@ -25,6 +25,7 @@
         <div class="sub">Americano · Mexicano · Regular · Draw · 1-8 canchas</div>
       </div>
       <div class="topbar-tools">
+        <button type="button" class="icon-btn" id="btnShareLive" title="Compartir QR o link en vivo por WhatsApp (solo lectura)">🔗 QR / En vivo</button>
         <button type="button" class="icon-btn" id="btnTvMode" title="Modo TV / Pantalla en vivo">📺 TV</button>
         <button type="button" class="icon-btn" id="btnThemeToggle" title="Cambiar tema claro/oscuro">🌙</button>
       </div>
@@ -37,13 +38,30 @@
     <button type="button" class="small accent" id="btnReloadApp">Actualizar</button>
   </div>
 
-  <div class="tsel">
+  <!-- Banner exclusivo para Modo Solo Lectura (espectadores vía QR / WhatsApp) -->
+  <div id="viewerBanner" class="viewer-banner hidden">
+    <div class="viewer-banner-main">
+      <div class="viewer-badge-row">
+        <span class="viewer-pill" id="viewerModeBadge">👁️ SOLO LECTURA</span>
+        <span class="viewer-time" id="viewerUpdatedLabel"></span>
+      </div>
+      <div class="viewer-title" id="viewerTournamentTitle"></div>
+      <div class="note" id="viewerSubtitle" style="margin:2px 0 0;">Calendario, consulta por jugador/pareja y ranking en vivo sin permisos de modificación.</div>
+    </div>
+    <div class="viewer-banner-actions">
+      <button type="button" class="small accent hidden" id="btnViewerRefresh">🔄 Actualizar</button>
+      <button type="button" class="small secondary" id="btnExitViewer">Abrir mi app</button>
+    </div>
+  </div>
+
+  <div class="tsel" id="tselWrap">
     <select id="tournamentSelector" aria-label="Torneo activo"></select>
   </div>
 
   <div class="tabs" id="tabsBar" role="tablist">
     <div class="tab active" data-tab="config" role="tab">Torneos</div>
     <div class="tab" data-tab="calendario" role="tab">Calendario</div>
+    <div class="tab" data-tab="consulta" role="tab">Consulta</div>
     <div class="tab" data-tab="ranking" role="tab">Ranking</div>
     <div class="tab" data-tab="sync" role="tab">Sincronizar</div>
   </div>
@@ -221,7 +239,7 @@
       </div>
 
       <!-- Temporizador de ronda -->
-      <div class="toolbar-card">
+      <div class="toolbar-card" id="timerCard">
         <div class="timer-row">
           <div>
             <div class="note" style="margin:0;">Temporizador de ronda</div>
@@ -268,11 +286,48 @@
       </div>
 
       <div class="actions" style="margin-top:0;margin-bottom:10px;">
+        <button class="accent" id="btnLiveFromCal" type="button">📱 QR / Link en vivo</button>
         <button class="secondary" id="btnPdfSchedule" type="button">🖨️ PDF Horarios</button>
         <button class="secondary" id="btnShareSchedule" type="button">📤 Compartir WhatsApp</button>
       </div>
 
       <div id="roundsList"></div>
+    </div>
+  </div>
+
+  <!-- TAB: CONSULTA POR JUGADOR / PAREJA -->
+  <div id="tab-consulta" class="hidden">
+    <div id="queryEmptyState" class="card empty-state hidden">
+      <div class="es-icon">🔎</div>
+      <div class="es-title">Sin torneo activo para consultar</div>
+      <div class="note">Crea o selecciona un torneo para ver juegos pendientes, realizados y resultados por jugador o pareja.</div>
+    </div>
+
+    <div id="queryContent">
+      <div class="card" id="queryControlsCard">
+        <h2>
+          <span id="queryHeadingLabel">Consulta por jugador / pareja</span>
+          <button type="button" class="secondary small" id="btnShareQueryWa">📤 WhatsApp</button>
+        </h2>
+        <div class="query-search-grid">
+          <div>
+            <label class="field-lbl" for="querySearchInput" style="margin-top:0;">Buscar nombre</label>
+            <input type="search" id="querySearchInput" placeholder="Buscar jugador o pareja...">
+          </div>
+          <div>
+            <label class="field-lbl" id="querySelectLabel" for="queryCompetitorSelect" style="margin-top:0;">Jugador / Pareja</label>
+            <select id="queryCompetitorSelect" aria-label="Seleccionar jugador o pareja"></select>
+          </div>
+        </div>
+        <div class="filter-pills" id="querySectionPills" style="margin-top:10px;margin-bottom:0;">
+          <button type="button" class="pill active" data-qsec="all">📊 Resultados y resumen</button>
+          <button type="button" class="pill" data-qsec="pending">⏳ Pendientes <span id="qCountPending" class="pill-count">0</span></button>
+          <button type="button" class="pill" data-qsec="done">✅ Realizados <span id="qCountDone" class="pill-count">0</span></button>
+        </div>
+      </div>
+
+      <div id="querySummaryCard"></div>
+      <div id="queryMatchesContainer"></div>
     </div>
   </div>
 
@@ -316,6 +371,7 @@
 
       <div class="card">
         <div class="actions" style="margin-top:0;">
+          <button class="accent" id="btnLiveFromRank" type="button">📱 QR / Link en vivo</button>
           <button class="secondary" id="btnPdfRanking" type="button">🖨️ PDF Ranking</button>
           <button class="secondary" id="btnPngRanking" type="button">🖼️ Imagen PNG</button>
           <button class="secondary" id="btnShareRanking" type="button">📤 WhatsApp</button>
@@ -385,6 +441,8 @@
 <script src="js/ranking.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/store.js"></script>
+<script src="js/query.js"></script>
+<script src="js/qrcode.js"></script>
 <script src="js/share.js"></script>
 <script src="js/print.js"></script>
 <script src="js/ui.js"></script>
