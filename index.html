@@ -22,7 +22,7 @@
     <div class="topbar-row">
       <div>
         <h1>Control de torneo de pádel</h1>
-        <div class="sub">Americano · Mexicano · Set a 6 · Regular · Draw · 1-8 canchas</div>
+        <div class="sub">Americano · Mexicano · 1 Set a 6 · Regular · Draw · 1-8 canchas</div>
       </div>
       <div class="topbar-tools">
         <button type="button" class="icon-btn" id="btnShareLive" title="Compartir QR o link en vivo por WhatsApp (solo lectura)">🔗 QR / En vivo</button>
@@ -91,7 +91,7 @@
               <select id="newMode">
                 <option value="americano">Americano (todos contra todos, games o puntos)</option>
                 <option value="mexicano">Mexicano (rondas dinámicas según ranking)</option>
-                <option value="set6">Set a 6 games (7-5 si 5-5 / Tiebreak a 7 si 6-6)</option>
+                <option value="set6">1 Set a 6 games (ganador de 1 set · 7-5 si 5-5 / Tiebreak a 7 si 6-6)</option>
                 <option value="regular">Regular (ganador de 2 sets + Super Tiebreak a 10 si empatan 1-1)</option>
                 <option value="draw">Draw (eliminación directa)</option>
               </select>
@@ -139,8 +139,8 @@
             <div id="setWrap" class="hidden">
               <label class="field-lbl" for="newSetFormat">Formato de set</label>
               <select id="newSetFormat">
-                <option value="set" selected>Set a 6 games (TB 6-6)</option>
-                <option value="short">Short set a 4 games (TB 3-3)</option>
+                <option value="set" selected>2 Sets a 6 games (TB 6-6) + Super TB a 10</option>
+                <option value="short">2 Short sets a 4 games (TB 3-3) + Super TB a 10</option>
               </select>
             </div>
 
@@ -187,6 +187,21 @@
               <label class="field-lbl" for="newRoundMinutes">Minutos por ronda</label>
               <input type="number" id="newRoundMinutes" min="5" max="180" value="20" style="width:100%;">
             </div>
+          </div>
+
+          <div id="newPlayersSection" class="new-players-box">
+            <div class="new-players-head">
+              <div>
+                <strong id="newPlayersTitle">Nombres de jugadores</strong>
+                <span class="note" id="newPlayersCountHint" style="margin-left:6px;"></span>
+              </div>
+              <div class="new-players-tools">
+                <button type="button" class="secondary small" id="btnPasteNewPlayers">📋 Pegar lista</button>
+                <button type="button" class="secondary small" id="btnClearNewPlayers">🧹 Limpiar</button>
+              </div>
+            </div>
+            <div class="note" style="margin:0 0 8px;">Carga los nombres antes de crear el torneo (los campos vacíos usarán nombres por defecto).</div>
+            <div id="newPlayersGrid" class="new-players-grid"></div>
           </div>
 
           <div class="note" id="newFormatSummary" style="margin-top:10px;"></div>
