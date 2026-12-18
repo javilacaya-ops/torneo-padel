@@ -1,4 +1,4 @@
-const CACHE_NAME = 'torneo-padel-v21';
+const CACHE_NAME = 'torneo-padel-v23';
 const STATIC_ASSETS = [
   './',
   './index.html',
